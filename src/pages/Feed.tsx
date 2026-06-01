@@ -82,7 +82,7 @@ export default function Feed() {
       if (!publicScans) { setLoading(false); return; }
 
       const userIds = [...new Set(publicScans.map(s => s.user_id))];
-      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name, gender, age').in('user_id', userIds);
+      const { data: profiles } = await supabase.from('public_profiles').select('user_id, display_name, gender, age').in('user_id', userIds);
       const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
 
       const scanIds = publicScans.map(s => s.id);
@@ -146,7 +146,7 @@ export default function Feed() {
     const { data } = await supabase.from('scan_comments').select('*').eq('scan_id', scanId).order('created_at', { ascending: true });
     if (data) {
       const userIds = [...new Set(data.map(c => c.user_id))];
-      const { data: profiles } = await supabase.from('profiles').select('user_id, display_name').in('user_id', userIds);
+      const { data: profiles } = await supabase.from('public_profiles').select('user_id, display_name').in('user_id', userIds);
       const pMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
       setComments(data.map(c => ({ ...c, profile: pMap.get(c.user_id) as any })));
     }
