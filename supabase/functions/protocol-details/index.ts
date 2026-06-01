@@ -34,6 +34,32 @@ serve(async (req) => {
   }
 
   try {
+    // --- Auth: require a valid JWT ---
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    try {
+      const { createClient } = await import("npm:@supabase/supabase-js@2");
+      const supa = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_ANON_KEY")!,
+        { global: { headers: { Authorization: authHeader } } }
+      );
+      const { data: claims, error: authErr } = await supa.auth.getClaims(authHeader.replace("Bearer ", ""));
+      if (authErr || !claims?.claims?.sub) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    } catch {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY not configured");
 
@@ -41,6 +67,16 @@ serve(async (req) => {
     const item = body.item as ProtocolItemInput;
     const user_profile = (body.user_profile || {}) as UserProfile;
     const lang: 'ru' | 'en' = body.lang === 'en' ? 'en' : 'ru';
+
+    // --- Input sanitization: cap user-supplied text fields ---
+    if (item) {
+      if (typeof item.title === 'string') item.title = item.title.slice(0, 300);
+      if (typeof item.description === 'string') item.description = item.description.slice(0, 600);
+    }
+    if (typeof user_profile.customCondition === 'string') user_profile.customCondition = user_profile.customCondition.slice(0, 200);
+    if (typeof user_profile.day_goal === 'string') user_profile.day_goal = user_profile.day_goal.slice(0, 300);
+    if (typeof user_profile.long_goal === 'string') user_profile.long_goal = user_profile.long_goal.slice(0, 300);
+
 
     if (!item || !item.title) {
       return new Response(JSON.stringify({ error: "item.title required" }), {
