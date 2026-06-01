@@ -188,21 +188,20 @@ export default function OnboardingFlow() {
           {step === 0  && <Step1Welcome key="s1" onNext={next} />}
           {step === 1  && <Step2TwoSelves key="s2" onNext={next} />}
           {step === 2  && <Step3Goal key="s3" onNext={(g) => { setGoal(g); next(); }} />}
-          {step === 3  && <Step4Course key="s4" onNext={(c) => { setCourse(c); next(); }} />}
-          {step === 4  && <Step5GhostMeet key="s5" onNext={next} />}
-          {step === 5  && <Step6Honesty key="s6" onNext={next} />}
-          {step === 6  && <Step7Biometrics key="s7" onNext={handleBiometrics} />}
-          {step === 7  && <Step8Health key="s8" onNext={(c) => { setConditions(c); next(); }} />}
-          {step === 8  && <Step9Diet key="s9" onNext={handleDiet} />}
-          {step === 9  && <Step10Activity key="s10" onNext={handleActivity} />}
-          {step === 10 && (
+          {step === 3  && <Step5GhostMeet key="s5" onNext={next} />}
+          {step === 4  && <Step6Honesty key="s6" onNext={next} />}
+          {step === 5  && <Step7Biometrics key="s7" onNext={handleBiometrics} />}
+          {step === 6  && <Step8Health key="s8" onNext={(c) => { setConditions(c); next(); }} />}
+          {step === 7  && <Step9Diet key="s9" onNext={handleDiet} />}
+          {step === 8  && <Step10Activity key="s10" onNext={handleActivity} />}
+          {step === 9  && (
             <Step11GhostBirth
               key="s11"
-              profile={{ age, gender, conditions, dietType, activityLevel, course: course || 'focus' }}
+              profile={{ age, gender, conditions, dietType, activityLevel, course: boostaCourse }}
               onNext={next}
             />
           )}
-          {step === 11 && <Step7Ready key="s12" onDone={finish} />}
+          {step === 10 && <Step7Ready key="s12" onDone={finish} />}
         </AnimatePresence>
       </div>
     </div>
