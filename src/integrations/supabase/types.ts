@@ -258,7 +258,27 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      public_profiles: {
+        Row: {
+          age: number | null
+          display_name: string | null
+          gender: string | null
+          user_id: string | null
+        }
+        Insert: {
+          age?: number | null
+          display_name?: string | null
+          gender?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          age?: number | null
+          display_name?: string | null
+          gender?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       [_ in never]: never

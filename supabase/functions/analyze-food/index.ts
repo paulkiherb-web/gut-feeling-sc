@@ -33,6 +33,32 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // --- Auth: require a valid JWT (signing-keys system; verify in code) ---
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader?.startsWith("Bearer ")) {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    try {
+      const { createClient } = await import("npm:@supabase/supabase-js@2");
+      const supa = createClient(
+        Deno.env.get("SUPABASE_URL")!,
+        Deno.env.get("SUPABASE_ANON_KEY")!,
+        { global: { headers: { Authorization: authHeader } } }
+      );
+      const { data: claims, error: authErr } = await supa.auth.getClaims(authHeader.replace("Bearer ", ""));
+      if (authErr || !claims?.claims?.sub) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    } catch {
+      return new Response(JSON.stringify({ error: "Unauthorized" }), {
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     const LOVABLE_API_KEY = Deno.env.get("AI_API_KEY") ?? Deno.env.get("LOVABLE_API_KEY");
     const apiKey = GEMINI_API_KEY ?? LOVABLE_API_KEY;
@@ -42,7 +68,29 @@ Deno.serve(async (req) => {
       : (Deno.env.get("AI_GATEWAY_URL") ?? "https://ai.gateway.lovable.dev/v1/chat/completions");
     const MODEL_NAME = GEMINI_API_KEY ? "gemini-2.5-flash" : "google/gemini-2.5-flash";
 
-    const body = await req.json();
+    const rawBody = await req.json();
+    // --- Input sanitization: cap user-supplied text fields & conversation length ---
+    const clip = (v: unknown, max: number) => typeof v === "string" ? v.slice(0, max) : v;
+    const body: Record<string, unknown> = { ...rawBody };
+    if (body.user_profile && typeof body.user_profile === "object") {
+      const up = body.user_profile as Record<string, unknown>;
+      up.customCondition = clip(up.customCondition, 200);
+      up.long_goal = clip(up.long_goal, 300);
+      up.day_goal = clip(up.day_goal, 300);
+      body.user_profile = up;
+    }
+    if (typeof body.question === "string") body.question = body.question.slice(0, 2000);
+    if (typeof body.eventDescription === "string") body.eventDescription = body.eventDescription.slice(0, 500);
+    if (typeof body.foodName === "string") body.foodName = body.foodName.slice(0, 200);
+    if (typeof body.scannedFood === "string") body.scannedFood = body.scannedFood.slice(0, 200);
+    if (Array.isArray(body.conversation)) {
+      body.conversation = (body.conversation as Array<{ role?: unknown; content?: unknown }>)
+        .filter((m) => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+        .slice(-20)
+        .map((m) => ({ role: m.role, content: (m.content as string).slice(0, 2000) }));
+    }
+
+
 
     // BOOSTA WEEKLY REFLECTION â€” Ghost notices weekly patterns
     if (body.boosta_weekly_reflection) {
@@ -604,7 +652,7 @@ suggestion: Ð´Ð°Ð²Ð°Ð¹ Ð¢ÐžÐ›Ð¬ÐšÐž Ð´Ð»Ñ Yellow/R
   } catch (e) {
     console.error("analyze-food error:", e);
     return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "ÐÐµÐ¸Ð·Ð²ÐµÑÑ‚Ð½Ð°Ñ Ð¾ÑˆÐ¸Ð±ÐºÐ°" }),
+      JSON.stringify({ error: "Не удалось выполнить запрос. Попробуйте ещё раз." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
