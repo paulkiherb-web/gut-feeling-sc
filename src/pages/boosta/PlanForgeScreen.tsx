@@ -339,13 +339,13 @@ export default function PlanForgeScreen() {
                 paddingTop: 10,
                 display: 'flex',
                 flexDirection: 'column',
-                gap: 8,
+                gap: 10,
               }}>
                 <span style={{
                   fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase',
                   color: boostaTokens.color.surface.inkMuted,
                 }}>
-                  День
+                  Пример дня
                 </span>
                 {previewItems.map((item) => (
                   <div key={item.id ?? item.title} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
@@ -357,15 +357,44 @@ export default function PlanForgeScreen() {
                         <span style={{ fontSize: 11, color: boostaTokens.color.surface.inkMuted, fontVariantNumeric: 'tabular-nums' }}>
                           {item.time}
                         </span>
-                        <span style={{ fontSize: 13, fontWeight: 500, color: boostaTokens.color.surface.ink }}>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: boostaTokens.color.surface.ink }}>
                           {item.title}
                         </span>
                       </div>
-                      {item.description && (
-                        <p style={{ fontSize: 12, color: boostaTokens.color.surface.inkSoft, margin: '2px 0 0', lineHeight: 1.4 }}>
-                          {item.description.length > 90 ? item.description.slice(0, 90) + '…' : item.description}
+                      {item.mechanics && (
+                        <p style={{ fontSize: 12, color: boostaTokens.color.surface.ink, margin: '3px 0 0', lineHeight: 1.45 }}>
+                          <b>Как:</b> {item.mechanics}
                         </p>
                       )}
+                      {item.dosage && (
+                        <p style={{ fontSize: 12, color: boostaTokens.color.surface.ink, margin: '3px 0 0', lineHeight: 1.45 }}>
+                          <b>Дозировка:</b> {item.dosage}
+                        </p>
+                      )}
+                      {item.macros && (item.macros.kcal || item.macros.protein_g || item.macros.water_ml) && (
+                        <p style={{ fontSize: 11, color: boostaTokens.color.surface.inkSoft, margin: '3px 0 0' }}>
+                          {item.macros.kcal ? `${item.macros.kcal} ккал` : null}
+                          {item.macros.protein_g ? ` · Б ${item.macros.protein_g}` : null}
+                          {item.macros.fat_g ? ` · Ж ${item.macros.fat_g}` : null}
+                          {item.macros.carbs_g ? ` · У ${item.macros.carbs_g}` : null}
+                          {item.macros.water_ml ? ` · ${item.macros.water_ml} мл` : null}
+                        </p>
+                      )}
+                      {item.why && (
+                        <p style={{ fontSize: 12, color: boostaTokens.color.surface.inkSoft, margin: '3px 0 0', lineHeight: 1.4, fontStyle: 'italic' }}>
+                          Почему: {item.why}
+                        </p>
+                      )}
+                      {!item.mechanics && item.description && (
+                        <p style={{ fontSize: 12, color: boostaTokens.color.surface.inkSoft, margin: '2px 0 0', lineHeight: 1.4 }}>
+                          {item.description}
+                        </p>
+                      )}
+                      {item.alternatives?.length ? (
+                        <p style={{ fontSize: 11, color: boostaTokens.color.surface.inkMuted, margin: '3px 0 0' }}>
+                          Замена: {item.alternatives.slice(0, 2).join(' · ')}
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                 ))}
