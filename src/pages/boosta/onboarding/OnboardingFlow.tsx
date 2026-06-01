@@ -42,7 +42,9 @@ function mapGoalToCourse(goal: string): { boosta: Course; main: CourseKey } {
 export default function OnboardingFlow() {
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState('');
-  const [course, setCourse] = useState('');
+  // Курс больше не выбирается на отдельном шаге — выводится из цели.
+  const { boosta: boostaCourse, main: mainCourse } = mapGoalToCourse(goal);
+
 
   // Biometrics (step 6)
   const [gender, setGender] = useState<'male' | 'female' | 'other'>('male');
