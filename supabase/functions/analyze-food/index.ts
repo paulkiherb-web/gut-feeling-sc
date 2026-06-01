@@ -604,7 +604,7 @@ suggestion: Ð´Ð°Ð²Ð°Ð¹ Ð¢ÐžÐ›Ð¬ÐšÐž Ð´Ð»Ñ Yellow/R
   } catch (e) {
     console.error("analyze-food error:", e);
     return new Response(
-      JSON.stringify({ error: e instanceof Error ? e.message : "ÐÐµÐ¸Ð·Ð²ÐµÑÑ‚Ð½Ð°Ñ Ð¾ÑˆÐ¸Ð±ÐºÐ°" }),
+      JSON.stringify({ error: "Не удалось выполнить запрос. Попробуйте ещё раз." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
