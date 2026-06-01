@@ -4,7 +4,6 @@ import { AnimatePresence } from 'framer-motion';
 import Step1Welcome from './Step1Welcome';
 import Step2TwoSelves from './Step2TwoSelves';
 import Step3Goal from './Step3Goal';
-import Step4Course from './Step4Course';
 import Step5GhostMeet from './Step5GhostMeet';
 import Step6Honesty from './Step6Honesty';
 import Step7Biometrics from './Step7Biometrics';
@@ -18,16 +17,34 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAppStore } from '@/core/store/appStore';
 import { useBoostaStore } from '@/core/store/slices/boostaSlice';
 import type { Course } from '@/core/store/slices/boostaSlice';
+import type { CourseKey } from '@/core/course';
 import type { BiometricData } from './Step7Biometrics';
 import type { DietData } from './Step9Diet';
 import type { ActivityData } from './Step10Activity';
 
-const TOTAL = 12;
+const TOTAL = 11;
+
+// Маппинг цели онбординга → курс (выбор курса в онбординге убран;
+// программу на 14 дней пользователь выбирает уже на главной экране).
+const GOAL_TO_COURSE: Record<string, { boosta: Course; main: CourseKey }> = {
+  'Здоровье':    { boosta: 'focus', main: 'longevity' },
+  'Энергия':     { boosta: 'focus', main: 'energy' },
+  'Спокойствие': { boosta: 'calm',  main: 'calm' },
+  'Тело':        { boosta: 'focus', main: 'strength' },
+  'Ясность ума': { boosta: 'focus', main: 'focus' },
+  'Близость':    { boosta: 'calm',  main: 'calm' },
+};
+
+function mapGoalToCourse(goal: string): { boosta: Course; main: CourseKey } {
+  return GOAL_TO_COURSE[goal] ?? { boosta: 'focus', main: 'energy' };
+}
 
 export default function OnboardingFlow() {
   const [step, setStep] = useState(0);
   const [goal, setGoal] = useState('');
-  const [course, setCourse] = useState('');
+  // Курс больше не выбирается на отдельном шаге — выводится из цели.
+  const { boosta: boostaCourse, main: mainCourse } = mapGoalToCourse(goal);
+
 
   // Biometrics (step 6)
   const [gender, setGender] = useState<'male' | 'female' | 'other'>('male');
@@ -104,16 +121,19 @@ export default function OnboardingFlow() {
           height_cm: heightCm ?? null,
           long_goal: goal,
           boosta_onboarded: true,
-          boosta_initial_course: course || 'focus',
+          boosta_initial_course: boostaCourse,
         }, { onConflict: 'user_id' });
       }
     } catch (error) {
       console.warn('Onboarding profile sync failed', error);
     }
 
-    useBoostaStore.getState().setCourse((course || 'focus') as Course);
+    useBoostaStore.getState().setCourse(boostaCourse);
+    // главный курс в core-store (для пути 14 дней и подсказок)
+    useAppStore.getState().setCourse({ activeCourse: mainCourse });
     localStorage.setItem('boosta_onboarded', 'true');
-    navigate('/boosta');
+    // Сразу ведём на выбор программы из 3 вариантов под этот курс.
+    navigate('/boosta/plan-forge');
   };
 
   return (
@@ -168,21 +188,20 @@ export default function OnboardingFlow() {
           {step === 0  && <Step1Welcome key="s1" onNext={next} />}
           {step === 1  && <Step2TwoSelves key="s2" onNext={next} />}
           {step === 2  && <Step3Goal key="s3" onNext={(g) => { setGoal(g); next(); }} />}
-          {step === 3  && <Step4Course key="s4" onNext={(c) => { setCourse(c); next(); }} />}
-          {step === 4  && <Step5GhostMeet key="s5" onNext={next} />}
-          {step === 5  && <Step6Honesty key="s6" onNext={next} />}
-          {step === 6  && <Step7Biometrics key="s7" onNext={handleBiometrics} />}
-          {step === 7  && <Step8Health key="s8" onNext={(c) => { setConditions(c); next(); }} />}
-          {step === 8  && <Step9Diet key="s9" onNext={handleDiet} />}
-          {step === 9  && <Step10Activity key="s10" onNext={handleActivity} />}
-          {step === 10 && (
+          {step === 3  && <Step5GhostMeet key="s5" onNext={next} />}
+          {step === 4  && <Step6Honesty key="s6" onNext={next} />}
+          {step === 5  && <Step7Biometrics key="s7" onNext={handleBiometrics} />}
+          {step === 6  && <Step8Health key="s8" onNext={(c) => { setConditions(c); next(); }} />}
+          {step === 7  && <Step9Diet key="s9" onNext={handleDiet} />}
+          {step === 8  && <Step10Activity key="s10" onNext={handleActivity} />}
+          {step === 9  && (
             <Step11GhostBirth
               key="s11"
-              profile={{ age, gender, conditions, dietType, activityLevel, course: course || 'focus' }}
+              profile={{ age, gender, conditions, dietType, activityLevel, course: boostaCourse }}
               onNext={next}
             />
           )}
-          {step === 11 && <Step7Ready key="s12" onDone={finish} />}
+          {step === 10 && <Step7Ready key="s12" onDone={finish} />}
         </AnimatePresence>
       </div>
     </div>

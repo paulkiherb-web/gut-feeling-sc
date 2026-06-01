@@ -108,13 +108,17 @@ export default function CourseJourneyHero() {
           </span>
         </motion.button>
 
-        {/* Secondary: change course — py-3 for ≥44px touch target */}
+        {/* Secondary: change/choose course — py-3 for ≥44px touch target */}
         <button
           onClick={() => setSwitcherOpen(true)}
           className="w-full flex items-center justify-center gap-1 text-[13px] text-muted-foreground hover:text-foreground transition-colors py-3"
           data-testid="change-course-cta"
         >
-          <span>{t('journey.change_course')}</span>
+          <span>
+            {course.startedAt && new Date(course.startedAt).getTime() > 0
+              ? t('journey.change_course')
+              : 'Выбрать курс'}
+          </span>
           <ChevronRight className="w-3 h-3" />
         </button>
       </div>

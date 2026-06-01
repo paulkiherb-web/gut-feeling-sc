@@ -13,6 +13,15 @@ export type BlueprintCategory =
   | 'supplement'
   | 'habit';
 
+export interface BlueprintMacros {
+  protein_g?: number;
+  fat_g?: number;
+  carbs_g?: number;
+  kcal?: number;
+  fiber_g?: number;
+  water_ml?: number;
+}
+
 export interface BlueprintItem {
   id: string;
   time: string; // "HH:MM"
@@ -21,8 +30,13 @@ export interface BlueprintItem {
   description?: string;
   durationMin?: number;
   easyAlt?: string;
-  tokenIds?: string[]; // tokens the user is expected to log to confirm
-  // expected scorecard nudge if completed (used by computeDualPath)
+  tokenIds?: string[];
+  // — расширенные поля для умных, информативных и объяснимых планов —
+  mechanics?: string;       // как именно делать (для тренировок: набор упражнений; для еды: состав/граммовка)
+  why?: string;             // объяснение (биохимия / польза / почему сейчас)
+  macros?: BlueprintMacros; // для еды/напитков
+  dosage?: string;          // для добавок: дозировка + форма
+  alternatives?: string[];  // варианты замены (салаты, гарниры, аналоги)
   expectedImpact?: {
     energy?: number;
     recovery?: number;

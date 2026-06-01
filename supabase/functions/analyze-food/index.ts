@@ -339,73 +339,110 @@ ${profileBlock}
       });
     }
 
-    // GENERATE INTENSIVE PLANS MODE â€” PlanForge generates 3 personalized plans
+    // GENERATE INTENSIVE PLANS MODE — PlanForge генерирует 3 персонализированных плана.
+    // Формат строго совпадает со схемой фронта (IntensivePlan / BlueprintItem с mechanics/why/macros/dosage).
     if (body.generate_intensive_plans_mode) {
       const { course, profile: p = {}, goals: goalsText = '' } = body;
 
       const COURSE_LABELS: Record<string, string> = {
-        energy: 'Ð­Ð½ÐµÑ€Ð³Ð¸Ñ (ÑÑ‚Ð°Ð±Ð¸Ð»ÑŒÐ½Ð°Ñ, Ð±ÐµÐ· Ð¿Ñ€Ð¾Ð²Ð°Ð»Ð¾Ð²)', focus: 'Ð¤Ð¾ÐºÑƒÑ (ÑÑÐ½Ð°Ñ Ð³Ð¾Ð»Ð¾Ð²Ð°, ÐºÐ¾Ð½Ñ†ÐµÐ½Ñ‚Ñ€Ð°Ñ†Ð¸Ñ)',
-        sleep: 'Ð¡Ð¾Ð½ (Ð·Ð°ÑÑ‹Ð¿Ð°Ð½Ð¸Ðµ, Ð³Ð»ÑƒÐ±Ð¾ÐºÐ¸Ð¹ Ð²Ð¾ÑÑÑ‚Ð°Ð½Ð¾Ð²Ð¸Ñ‚ÐµÐ»ÑŒÐ½Ñ‹Ð¹ ÑÐ¾Ð½)', calm: 'Ð¡Ð¿Ð¾ÐºÐ¾Ð¹ÑÑ‚Ð²Ð¸Ðµ (Ð¼ÐµÐ½ÑŒÑˆÐµ Ñ‚Ñ€ÐµÐ²Ð¾Ð³Ð¸, ÑÑ‚Ñ€ÐµÑÑÐ°)',
-        recovery: 'Ð’Ð¾ÑÑÑ‚Ð°Ð½Ð¾Ð²Ð»ÐµÐ½Ð¸Ðµ (Ð¿Ð¾ÑÐ»Ðµ Ð½Ð°Ð³Ñ€ÑƒÐ·Ð¾Ðº Ð¸Ð»Ð¸ Ð±Ð¾Ð»ÐµÐ·Ð½Ð¸)', longevity: 'Ð”Ð¾Ð»Ð³Ð¾Ð»ÐµÑ‚Ð¸Ðµ (Ð·Ð°Ð¼ÐµÐ´Ð»ÐµÐ½Ð¸Ðµ ÑÑ‚Ð°Ñ€ÐµÐ½Ð¸Ñ, AMPK/mTOR)',
-        strength: 'Ð¡Ð¸Ð»Ð° (Ñ€Ð¾ÑÑ‚ Ð¼Ñ‹ÑˆÐµÑ‡Ð½Ð¾Ð¹ Ð¼Ð°ÑÑÑ‹, Ð²Ñ‹Ð½Ð¾ÑÐ»Ð¸Ð²Ð¾ÑÑ‚ÑŒ)', weight: 'Ð’ÐµÑ (ÑÐ½Ð¸Ð·Ð¸Ñ‚ÑŒ Ð¸ ÑƒÐ´ÐµÑ€Ð¶Ð°Ñ‚ÑŒ Ð±ÐµÐ· ÑÑ€Ñ‹Ð²Ð¾Ð²)',
+        energy: 'Энергия (стабильная, без провалов)',
+        focus: 'Фокус (ясная голова, концентрация)',
+        sleep: 'Сон (засыпание, глубокий восстановительный сон)',
+        calm: 'Спокойствие (меньше тревоги и стресса)',
+        recovery: 'Восстановление (после нагрузок или болезни)',
+        longevity: 'Долголетие (замедление старения, AMPK/mTOR)',
+        strength: 'Сила (рост мышечной массы, выносливость)',
+        weight: 'Вес (снизить и удержать без срывов)',
+        weight_loss: 'Снижение веса (мягкое, через белок и режим)',
+        muscle_gain: 'Набор массы',
+        digestion: 'Спокойный живот (ЖКТ)',
       };
       const courseLabel = COURSE_LABELS[course] || course;
+      const durationDays = 14;
+
       const profileSummary = [
-        p.age ? `${p.age} Ð»ÐµÑ‚` : null,
-        p.gender === 'male' ? 'Ð¼ÑƒÐ¶' : p.gender === 'female' ? 'Ð¶ÐµÐ½' : null,
-        p.bmi ? `Ð˜ÐœÐ¢ ${Number(p.bmi).toFixed(1)}` : null,
-        p.dietType ? `Ð´Ð¸ÐµÑ‚Ð°: ${p.dietType}` : null,
+        p.age ? `${p.age} лет` : null,
+        p.gender === 'male' ? 'муж' : p.gender === 'female' ? 'жен' : null,
+        p.bmi ? `ИМТ ${Number(p.bmi).toFixed(1)}` : null,
+        p.dietType ? `диета: ${p.dietType}` : null,
         p.ifWindow ? `IF ${p.ifWindow}` : null,
-        Array.isArray(p.conditions) && p.conditions.length ? `ÑÐ¾ÑÑ‚Ð¾ÑÐ½Ð¸Ñ: ${p.conditions.join(', ')}` : null,
-        Array.isArray(p.badHabits) && p.badHabits.length ? `Ð¿Ñ€Ð¸Ð²Ñ‹Ñ‡ÐºÐ¸: ${p.badHabits.join(', ')}` : null,
-        p.activityLevel ? `Ð°ÐºÑ‚Ð¸Ð²Ð½Ð¾ÑÑ‚ÑŒ: ${p.activityLevel}` : null,
-        p.sleepHours ? `ÑÐ¾Ð½: ${p.sleepHours}` : null,
+        Array.isArray(p.conditions) && p.conditions.length ? `состояния: ${p.conditions.join(', ')}` : null,
+        Array.isArray(p.badHabits) && p.badHabits.length ? `привычки: ${p.badHabits.join(', ')}` : null,
+        p.activityLevel ? `активность: ${p.activityLevel}` : null,
+        p.sleepHours ? `сон: ${p.sleepHours}` : null,
       ].filter(Boolean).join('; ');
 
-      const systemPrompt = `Ð¢Ñ‹ â€” Ð±Ð¸Ð¾Ñ…Ð¸Ð¼Ð¸Ñ‡ÐµÑÐºÐ¸ Ñ‚Ð¾Ñ‡Ð½Ñ‹Ð¹ Ð½ÑƒÑ‚Ñ€Ð¸Ñ†Ð¸Ð¾Ð»Ð¾Ð³ Ð¸ Ð±Ð¸Ð¾Ñ…Ð°ÐºÐµÑ€. Ð¡Ð¾Ð·Ð´Ð°Ð¹ Ñ€Ð¾Ð²Ð½Ð¾ 3 Ð¸Ð½Ñ‚ÐµÐ½ÑÐ¸Ð²Ð½Ñ‹Ñ… Ð¿Ð»Ð°Ð½Ð° Ð¿Ð¸Ñ‚Ð°Ð½Ð¸Ñ/Ð´Ð¾Ð±Ð°Ð²Ð¾Ðº/Ñ€ÐµÐ¶Ð¸Ð¼Ð°.
-ÐšÑƒÑ€Ñ Ð¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»Ñ: ${courseLabel}.
-ÐŸÑ€Ð¾Ñ„Ð¸Ð»ÑŒ: ${profileSummary || 'Ð½Ðµ ÑƒÐºÐ°Ð·Ð°Ð½'}.
-Ð¦ÐµÐ»Ð¸: ${goalsText || 'ÑÐ»ÐµÐ´Ð¾Ð²Ð°Ñ‚ÑŒ ÐºÑƒÑ€ÑÑƒ 14 Ð´Ð½ÐµÐ¹'}.
+      const systemPrompt = `Ты — биохимически точный нутрициолог, тренер и биохакер. Создай РОВНО 3 интенсивных плана на ${durationDays} дней.
+Курс: ${courseLabel}.
+Профиль: ${profileSummary || 'не указан'}.
+Цели: ${goalsText || 'следовать курсу 14 дней'}.
 
-ÐšÐ Ð˜Ð¢Ð˜Ð§Ð•Ð¡ÐšÐ˜ Ð’ÐÐ–ÐÐž:
-- Ð•ÑÐ»Ð¸ IF Ð¾ÐºÐ½Ð¾ = 16/8 Ð¸Ð»Ð¸ Ð±Ð¾Ð»ÑŒÑˆÐµ â€” ÐÐ• ÑÐ½Ð¸Ð¶Ð°Ñ‚ÑŒ Ð´Ð¾ 12/12. Ð¡Ð¾Ñ…Ñ€Ð°Ð½Ð¸ Ñ‚ÐµÐºÑƒÑ‰ÐµÐµ Ð¾ÐºÐ½Ð¾.
-- ÐšÐ°Ð¶Ð´Ð°Ñ Ð´Ð¾Ð±Ð°Ð²ÐºÐ°: Ð²Ñ€ÐµÐ¼Ñ Ð¿Ñ€Ð¸Ñ‘Ð¼Ð° + Ð¾Ð±ÑŠÑÑÐ½ÐµÐ½Ð¸Ðµ Ð¼ÐµÑ…Ð°Ð½Ð¸Ð·Ð¼Ð° (Ð¿Ð¾Ñ‡ÐµÐ¼Ñƒ Ð¸Ð¼ÐµÐ½Ð½Ð¾ ÑÐµÐ¹Ñ‡Ð°Ñ).
-- Ð–Ð¸Ñ€Ð¾Ñ€Ð°ÑÑ‚Ð²Ð¾Ñ€Ð¸Ð¼Ñ‹Ðµ Ð²Ð¸Ñ‚Ð°Ð¼Ð¸Ð½Ñ‹ (D3, A, E, K) â€” Ñ‚Ð¾Ð»ÑŒÐºÐ¾ Ñ Ð¶Ð¸Ñ€Ð½Ð¾Ð¹ ÐµÐ´Ð¾Ð¹.
-- ÐœÐ°Ð³Ð½Ð¸Ð¹ Ð³Ð»Ð¸Ñ†Ð¸Ð½Ð°Ñ‚ â€” Ð²ÐµÑ‡ÐµÑ€Ð¾Ð¼. ÐœÐ°Ð³Ð½Ð¸Ð¹ Ð¼Ð°Ð»Ð°Ñ‚ â€” ÑƒÑ‚Ñ€Ð¾Ð¼/Ð´Ð½Ñ‘Ð¼.
-- NMN/NR â€” ÑƒÑ‚Ñ€Ð¾Ð¼. Ð‘ÐµÑ€Ð±ÐµÑ€Ð¸Ð½ â€” Ñ ÐµÐ´Ð¾Ð¹.
-- ÐÐµ ÑÐ¾Ð²Ð¼ÐµÑ‰Ð°Ñ‚ÑŒ: ÐºÐ°Ð»ÑŒÑ†Ð¸Ð¹+Ð¶ÐµÐ»ÐµÐ·Ð¾, Ñ†Ð¸Ð½Ðº+Ð¼ÐµÐ´ÑŒ (Ð´Ð»Ð¸Ñ‚ÐµÐ»ÑŒÐ½Ð¾), Ð¶ÐµÐ»ÐµÐ·Ð¾+ÐºÐ¾Ñ„Ðµ.
-- Ð•ÑÐ»Ð¸ Ð±ÐµÑ€ÐµÐ¼ÐµÐ½Ð½Ð¾ÑÑ‚ÑŒ, Ð´Ð¸Ð°Ð±ÐµÑ‚, Ð°Ð½Ñ‚Ð¸ÐºÐ¾Ð°Ð³ÑƒÐ»ÑÐ½Ñ‚Ñ‹ â€” Ð¿Ñ€ÐµÐ´ÑƒÐ¿Ñ€ÐµÐ¶Ð´Ð°Ð¹ Ð¾ Ñ€Ð¸ÑÐºÐ°Ñ….
-- ÐÐµ Ð²Ñ‹Ð´ÑƒÐ¼Ñ‹Ð²Ð°Ð¹ Ð¸ÑÑÐ»ÐµÐ´Ð¾Ð²Ð°Ð½Ð¸Ñ. Ð•ÑÐ»Ð¸ research_context Ð¾Ñ‚ÑÑƒÑ‚ÑÑ‚Ð²ÑƒÐµÑ‚ â€” Ð¿Ð¸ÑˆÐ¸ "Ð½Ð° Ð¾ÑÐ½Ð¾Ð²Ðµ Ð±Ð°Ð·Ð¾Ð²Ñ‹Ñ… Ð±Ð¸Ð¾Ñ…Ð¸Ð¼Ð¸Ñ‡ÐµÑÐºÐ¸Ñ… Ð¼ÐµÑ…Ð°Ð½Ð¸Ð·Ð¼Ð¾Ð²".
+УРОВНИ УСИЛИЯ (effort):
+- gentle (🌱 мягкий) — низкий барьер входа, минимум добавок, акцент на режиме.
+- balanced (⚡ сбалансированный) — обычный темп, оптимальный набор.
+- intense (🔥 интенсивный) — полный протокол, плотный график, больше нагрузки.
 
-Ð’ÐµÑ€Ð½Ð¸ JSON Ð¢ÐžÐ›Ð¬ÐšÐž Ð² Ñ‚Ð°ÐºÐ¾Ð¼ Ñ„Ð¾Ñ€Ð¼Ð°Ñ‚Ðµ (Ð±ÐµÐ· markdown):
+ПРИНЦИПЫ:
+- НИКАКОЙ воды: "помидор", "зарядка 10 мин", "выпей воды". Только конкретика.
+- Тренировки: укажи названия упражнений, подходы×повторы, темп, дыхание, длительность.
+- Еда: полное блюдо с граммовкой и БЖУ+ккал; альтернативы (включая салаты); короткое объяснение почему сейчас (биохимия).
+- Добавки: дозировка (мг/мкг), форма (глицинат/малат/цитрат), время приёма, механизм.
+- Вода/напитки: объём, температура, что добавить (электролиты/лимон), причина.
+- Учитывай BMI/возраст/диету: 45+ — мягче нагрузка; вегетарианство — без мяса; IF 16/8 — сохрани окно.
+- Тон уважительный, без вины. Никогда не говори "ошибка/виноват/fail".
+
+ВЕРНИ строго JSON без markdown, ОДИН объект:
 {
   "plans": [
     {
-      "id": "standard",
-      "title": "ÐÐ°Ð·Ð²Ð°Ð½Ð¸Ðµ Ð¿Ð»Ð°Ð½Ð°",
-      "intensity": "standard",
-      "intensityLabel": "ðŸŒ± Ð¡Ñ‚Ð°Ñ€Ñ‚Ð¾Ð²Ñ‹Ð¹",
-      "oneLineWhy": "ÐŸÐ¾Ñ‡ÐµÐ¼Ñƒ ÑÑ‚Ð¾Ñ‚ Ð¿Ð»Ð°Ð½ Ð¿Ð¾Ð´Ñ…Ð¾Ð´Ð¸Ñ‚ Ð¿Ñ€Ð¾Ñ„Ð¸Ð»ÑŽ (1 Ð¿Ñ€ÐµÐ´Ð»Ð¾Ð¶ÐµÐ½Ð¸Ðµ)",
-      "tags": ["Ñ‚ÐµÐ³1", "Ñ‚ÐµÐ³2", "Ñ‚ÐµÐ³3"],
-      "schedule": [
-        {"time": "07:00", "action": "Ð”ÐµÐ¹ÑÑ‚Ð²Ð¸Ðµ", "why": "Ð‘Ð¸Ð¾Ñ…Ð¸Ð¼Ð¸Ñ‡ÐµÑÐºÐ¾Ðµ Ð¾Ð±ÑŠÑÑÐ½ÐµÐ½Ð¸Ðµ"}
-      ],
-      "supplements": [{"name": "ÐÐ°Ð·Ð²Ð°Ð½Ð¸Ðµ", "dose": "Ð”Ð¾Ð·Ð¸Ñ€Ð¾Ð²ÐºÐ°", "when": "Ð’Ñ€ÐµÐ¼Ñ", "why": "ÐœÐµÑ…Ð°Ð½Ð¸Ð·Ð¼"}],
-      "warnings": []
-    },
-    {"id": "moderate", "intensity": "moderate", "intensityLabel": "âš¡ ÐŸÑ€Ð¾Ð´Ð²Ð¸Ð½ÑƒÑ‚Ñ‹Ð¹", ...},
-    {"id": "intensive", "intensity": "intensive", "intensityLabel": "ðŸ”¥ Ð˜Ð½Ñ‚ÐµÐ½ÑÐ¸Ð²Ð½Ñ‹Ð¹", ...}
+      "effort": "gentle" | "balanced" | "intense",
+      "title": "3-5 слов",
+      "oneLineWhy": "одно предложение почему этот уровень подходит профилю",
+      "badge": "🌱" | "⚡" | "🔥",
+      "tags": ["3-5 коротких меток"],
+      "expectedDelta": { "energy": 0-30, "sleep": 0-30, "readiness": 0-30 },
+      "daily": [
+        {
+          "dayIndex": 1,
+          "items": [
+            {
+              "time": "HH:MM",
+              "category": "hydration"|"meal"|"movement"|"rest"|"sleep"|"supplement"|"habit",
+              "title": "Короткое имя шага",
+              "description": "Краткое описание 1-2 предложения",
+              "mechanics": "КАК делать: для тренировки — список упражнений с подходами×повторами и темпом; для еды — состав блюда с граммовкой; для рутины — пошагово",
+              "why": "Почему именно сейчас — биохимия/физиология (1-2 предложения)",
+              "macros": { "protein_g": 0, "fat_g": 0, "carbs_g": 0, "kcal": 0, "fiber_g": 0, "water_ml": 0 },
+              "dosage": "Только для supplement: 'Магний глицинат 300 мг, капсула, за 1 ч до сна'",
+              "alternatives": ["1-3 замены: салат с тунцом и киноа / омлет 3 яйца с авокадо / греческий йогурт 250 г + орехи 30 г"],
+              "durationMin": 0,
+              "tokenIds": ["water"|"coffee"|"run"|"walk"|"strength"|"yoga"|"meditation"|"sleep"|"rest"|...],
+              "expectedImpact": { "energy": 0-5, "recovery": 0-5, "sleep": 0-5, "nutrition": 0-5, "readiness": 0-5 }
+            }
+          ]
+        }
+      ]
+    }
   ]
-}`;
+}
+
+ВАЖНО: 
+- 3 плана: РОВНО по одному каждого effort.
+- daily длиной ${durationDays}, dayIndex 1..${durationDays}.
+- В каждом дне 6-10 items, охватывающих утро/день/вечер/сон.
+- Для category="meal" mechanics обязательно содержит граммовку, macros заполнено.
+- Для category="movement" mechanics обязательно содержит конкретные упражнения с подходами.
+- Для category="supplement" dosage обязательно.`;
 
       const response = await fetch(AI_GATEWAY_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           model: MODEL_NAME,
+          temperature: 0.65,
           messages: [
             { role: "system", content: systemPrompt },
-            { role: "user", content: `Ð¡Ð¾Ð·Ð´Ð°Ð¹ 3 Ð¿Ð»Ð°Ð½Ð° Ð´Ð»Ñ ÐºÑƒÑ€ÑÐ° "${courseLabel}" Ñ ÑƒÑ‡Ñ‘Ñ‚Ð¾Ð¼ Ð¿Ñ€Ð¾Ñ„Ð¸Ð»Ñ Ð¿Ð¾Ð»ÑŒÐ·Ð¾Ð²Ð°Ñ‚ÐµÐ»Ñ.` },
+            { role: "user", content: `Собери 3 плана для курса "${courseLabel}" под профиль. Каждый шаг — конкретно, с механикой, объяснением и (где применимо) граммовкой/дозировкой.` },
           ],
         }),
       });
@@ -413,7 +450,7 @@ ${profileBlock}
       if (!response.ok) {
         const errText = await response.text();
         console.error("AI plans error:", response.status, errText);
-        throw new Error(`AI error: ${response.status}: ${errText.slice(0, 300)}`);
+        throw new Error(`AI error: ${response.status}`);
       }
 
       const data = await response.json();
@@ -427,7 +464,7 @@ ${profileBlock}
       }
 
       if (!plans?.length) {
-        throw new Error('AI Ð½Ðµ Ð²ÐµÑ€Ð½ÑƒÐ» Ð¿Ð»Ð°Ð½Ñ‹');
+        throw new Error('AI не вернул планы');
       }
 
       return new Response(JSON.stringify({ plans }), {
