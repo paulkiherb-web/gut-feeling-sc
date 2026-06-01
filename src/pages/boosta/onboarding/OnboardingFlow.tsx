@@ -4,7 +4,6 @@ import { AnimatePresence } from 'framer-motion';
 import Step1Welcome from './Step1Welcome';
 import Step2TwoSelves from './Step2TwoSelves';
 import Step3Goal from './Step3Goal';
-import Step4Course from './Step4Course';
 import Step5GhostMeet from './Step5GhostMeet';
 import Step6Honesty from './Step6Honesty';
 import Step7Biometrics from './Step7Biometrics';
@@ -18,11 +17,27 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAppStore } from '@/core/store/appStore';
 import { useBoostaStore } from '@/core/store/slices/boostaSlice';
 import type { Course } from '@/core/store/slices/boostaSlice';
+import type { CourseKey } from '@/core/course';
 import type { BiometricData } from './Step7Biometrics';
 import type { DietData } from './Step9Diet';
 import type { ActivityData } from './Step10Activity';
 
-const TOTAL = 12;
+const TOTAL = 11;
+
+// Маппинг цели онбординга → курс (выбор курса в онбординге убран;
+// программу на 14 дней пользователь выбирает уже на главной экране).
+const GOAL_TO_COURSE: Record<string, { boosta: Course; main: CourseKey }> = {
+  'Здоровье':    { boosta: 'focus', main: 'longevity' },
+  'Энергия':     { boosta: 'focus', main: 'energy' },
+  'Спокойствие': { boosta: 'calm',  main: 'calm' },
+  'Тело':        { boosta: 'focus', main: 'strength' },
+  'Ясность ума': { boosta: 'focus', main: 'focus' },
+  'Близость':    { boosta: 'calm',  main: 'calm' },
+};
+
+function mapGoalToCourse(goal: string): { boosta: Course; main: CourseKey } {
+  return GOAL_TO_COURSE[goal] ?? { boosta: 'focus', main: 'energy' };
+}
 
 export default function OnboardingFlow() {
   const [step, setStep] = useState(0);
