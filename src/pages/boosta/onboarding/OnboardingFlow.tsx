@@ -121,16 +121,19 @@ export default function OnboardingFlow() {
           height_cm: heightCm ?? null,
           long_goal: goal,
           boosta_onboarded: true,
-          boosta_initial_course: course || 'focus',
+          boosta_initial_course: boostaCourse,
         }, { onConflict: 'user_id' });
       }
     } catch (error) {
       console.warn('Onboarding profile sync failed', error);
     }
 
-    useBoostaStore.getState().setCourse((course || 'focus') as Course);
+    useBoostaStore.getState().setCourse(boostaCourse);
+    // главный курс в core-store (для пути 14 дней и подсказок)
+    useAppStore.getState().setCourse({ activeCourse: mainCourse });
     localStorage.setItem('boosta_onboarded', 'true');
-    navigate('/boosta');
+    // Сразу ведём на выбор программы из 3 вариантов под этот курс.
+    navigate('/boosta/plan-forge');
   };
 
   return (
