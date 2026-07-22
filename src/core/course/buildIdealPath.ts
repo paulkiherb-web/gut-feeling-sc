@@ -12,7 +12,7 @@ const A = (
   optional = false,
 ): CourseAnchor => ({ id, title, description, domain, weight, phase, optional });
 
-const TEMPLATES: Record<CourseKey, AnchorMap> = {
+const TEMPLATES: Partial<Record<CourseKey, AnchorMap>> = {
   energy: {
     morning: [
       A('energy.morning.water', 'morning', 'hydration', 'Вода с утра', 'Стакан воды перед кофе.'),
@@ -129,8 +129,16 @@ const TEMPLATES: Record<CourseKey, AnchorMap> = {
   },
 };
 
+const COURSE_FALLBACK: Record<string, CourseKey> = {
+  recovery: 'calm',
+  longevity: 'energy',
+  strength: 'muscle_gain',
+  weight: 'weight_loss',
+};
+
 export function buildIdealPath(course: CourseKey): IdealPath {
-  const parts = TEMPLATES[course];
+  const key = (TEMPLATES[course] ? course : (COURSE_FALLBACK[course] ?? 'energy')) as CourseKey;
+  const parts = TEMPLATES[key] ?? TEMPLATES.energy;
   const all = [
     ...parts.morning,
     ...parts.day,
