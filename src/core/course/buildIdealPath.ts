@@ -129,8 +129,16 @@ const TEMPLATES: Record<CourseKey, AnchorMap> = {
   },
 };
 
+const COURSE_FALLBACK: Record<string, CourseKey> = {
+  recovery: 'calm',
+  longevity: 'energy',
+  strength: 'muscle_gain',
+  weight: 'weight_loss',
+};
+
 export function buildIdealPath(course: CourseKey): IdealPath {
-  const parts = TEMPLATES[course];
+  const key = (TEMPLATES[course] ? course : (COURSE_FALLBACK[course] ?? 'energy')) as CourseKey;
+  const parts = TEMPLATES[key] ?? TEMPLATES.energy;
   const all = [
     ...parts.morning,
     ...parts.day,
