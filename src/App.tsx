@@ -68,7 +68,8 @@ function BoostaGate() {
           .eq('user_id', session.user.id)
           .maybeSingle();
         if (cancelled) return;
-        if (data?.boosta_onboarded) {
+        const onboarded = (data as { boosta_onboarded?: boolean } | null)?.boosta_onboarded;
+        if (onboarded) {
           localStorage.setItem('boosta_onboarded', 'true');
           setStatus('ready');
         } else {
