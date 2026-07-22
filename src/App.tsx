@@ -40,37 +40,61 @@ function BoostaGate() {
   const [status, setStatus] = useState<'loading' | 'unauthed' | 'onboarding' | 'ready'>('loading');
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (!session) {
-        setStatus('unauthed');
-        return;
+    let cancelled = false;
+    // Safety net: never hang on white screen. If session lookup stalls
+    // (bad cached token, offline, etc.) — treat as unauthed after 4s.
+    const timeout = setTimeout(() => {
+      if (!cancelled) setStatus((s) => (s === 'loading' ? 'unauthed' : s));
+    }, 4000);
+
+    (async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (cancelled) return;
+        if (!session) {
+          setStatus('unauthed');
+          return;
+        }
+        const localOnboarded =
+          localStorage.getItem('boosta_onboarded') === 'true' ||
+          localStorage.getItem('greenred_onboarded') === 'true';
+        if (localOnboarded) {
+          setStatus('ready');
+          return;
+        }
+        const { data } = await supabase
+          .from('profiles')
+          .select('boosta_onboarded')
+          .eq('user_id', session.user.id)
+          .maybeSingle();
+        if (cancelled) return;
+        if (data?.boosta_onboarded) {
+          localStorage.setItem('boosta_onboarded', 'true');
+          setStatus('ready');
+        } else {
+          setStatus('onboarding');
+        }
+      } catch (e) {
+        console.warn('BoostaGate session check failed', e);
+        if (!cancelled) setStatus('unauthed');
+      } finally {
+        clearTimeout(timeout);
       }
-      // Fast path: localStorage flag set by onboarding finish()
-      const localOnboarded =
-        localStorage.getItem('boosta_onboarded') === 'true' ||
-        localStorage.getItem('greenred_onboarded') === 'true';
-      if (localOnboarded) {
-        setStatus('ready');
-        return;
-      }
-      // Fallback: check Supabase profiles table
-      supabase
-        .from('profiles')
-        .select('boosta_onboarded')
-        .eq('user_id', session.user.id)
-        .maybeSingle()
-        .then(({ data }) => {
-          if (data?.boosta_onboarded) {
-            localStorage.setItem('boosta_onboarded', 'true');
-            setStatus('ready');
-          } else {
-            setStatus('onboarding');
-          }
-        });
-    });
+    })();
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
   }, []);
 
-  if (status === 'loading') return null;
+  if (status === 'loading') {
+    return (
+      <div className="min-h-[100dvh] flex items-center justify-center bg-background text-muted-foreground text-sm">
+        Загрузка…
+      </div>
+    );
+  }
   if (status === 'unauthed') return <Navigate to="/auth" replace />;
   if (status === 'onboarding') return <Navigate to="/boosta/onboarding" replace />;
   return <BoostaShell />;
