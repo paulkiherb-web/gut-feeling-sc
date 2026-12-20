@@ -14,6 +14,7 @@ import {
   type ScanVerdict,
 } from '../store/types/events';
 import { boostaTokenMeta, type BoostaTokenType } from '@/components/tokens/boostaTokenMeta';
+import { legacyReadClient } from '@/core/boosta/syncEvents';
 import { extractTokenSignals } from '@/core/boosta/tokenBridge';
 
 const KEY = 'core_supabase_bootstrap_v1';
@@ -82,7 +83,7 @@ export function useSupabaseBootstrap() {
           );
 
         // 2) boosta_events → token.logged
-        const { data: bevs } = await supabase
+        const { data: bevs } = await legacyReadClient
           .from('boosta_events')
           .select('id, category, name, timestamp')
           .eq('user_id', user.id)

@@ -1,11 +1,14 @@
 import type { DomainEvent } from '../../store/types/events';
+import type { CourseKey } from '../../course/types';
+import { computeTokenDelta } from '../../store/calculators/computeTokenDelta';
 import { filterToday } from '../../store/calculators/_helpers';
 
 export interface TimelineEntry {
   id: string;
   time: string;         // HH:MM
   iso: string;
-  kind: 'scan' | 'meal' | 'hydration' | 'supplement' | 'habit' | 'sleep' | 'insight';
+  kind: 'scan' | 'meal' | 'hydration' | 'supplement' | 'habit' | 'sleep' | 'insight' | 'token' | 'recovery';
+  scoreDelta?: number;
   title: string;
   subtitle?: string;
   verdict?: 'green' | 'yellow' | 'red';
@@ -15,13 +18,21 @@ export interface TimelineEntry {
 const fmt = (iso: string) =>
   new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-export function buildDailyTimeline(events: DomainEvent[]): TimelineEntry[] {
+export function buildDailyTimeline(events: DomainEvent[], activeCourse: CourseKey | null = null): TimelineEntry[] {
   const today = filterToday(events);
   const out: TimelineEntry[] = today.map(e => {
     switch (e.type) {
+      case 'token.logged':
+        return { id: e.id, iso: e.createdAt, time: fmt(e.createdAt), kind: 'token',
+          title: e.payload.labelRu, scoreDelta: computeTokenDelta({
+            tokenId: e.payload.tokenId, isEvening: Boolean(e.payload.signals?.isEvening),
+            isLate: Boolean(e.payload.signals?.isLate), activeCourse,
+          }) };
+      case 'recovery.recorded':
+        return { id: e.id, iso: e.createdAt, time: fmt(e.createdAt), kind: 'recovery', title: 'Восстановление' };
       case 'scan.completed':
         return { id: e.id, iso: e.createdAt, time: fmt(e.createdAt), kind: 'scan',
-          title: e.payload.title, subtitle: e.payload.recommendation, verdict: e.payload.verdict };
+          title: e.payload.title ?? e.payload.productName ?? 'Скан', subtitle: e.payload.recommendation, verdict: e.payload.verdict, scoreDelta: e.payload.impactHints?.readiness };
       case 'meal.logged':
         return { id: e.id, iso: e.createdAt, time: fmt(e.createdAt), kind: 'meal',
           title: e.payload.title,

@@ -275,7 +275,7 @@ export default function Scanner({ boostaMode = false }: ScannerProps) {
       capturePipeline.scan({
         verdict: scanResult.verdict,
         productName: scanResult.foodName,
-        calories: scanResult.calories,
+        calories: parsed.calories,
         macros: parsed.macros,
         imageUrl: scanResult.imageUrl,
         details: scanResult.suggestion,

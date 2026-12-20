@@ -95,7 +95,7 @@ export const buildPredictions = ({
     goalDrivers.push('Низкая поведенческая инерция');
   }
 
-  return [
+  const predictions: Prediction[] = [
     {
       id: buildId('prediction'),
       type: 'energy-crash-risk',
@@ -156,5 +156,6 @@ export const buildPredictions = ({
       drivers: goalDrivers,
       createdAt: new Date(now).toISOString(),
     },
-  ].sort((left, right) => right.score - left.score);
+  ];
+  return predictions.sort((left, right) => right.score - left.score);
 };

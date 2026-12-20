@@ -4,6 +4,7 @@
  * See src/core/legacy/LEGACY_CLEANUP_NOTES.md
  */
 import { motion } from 'framer-motion';
+import { Lightbulb, ArrowRight } from 'lucide-react';
 import { useRecommendations } from '@/core/hooks/useRecommendations';
 import { eventDispatcher } from '@/core/services/events/eventDispatcher';
 import { newEvent, type RecommendationCompletedEvent } from '@/core/store/types/events';

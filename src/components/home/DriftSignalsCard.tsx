@@ -7,22 +7,24 @@ import type { DriftDirection, DriftUrgency } from '@/core/longitudinal/drift/typ
 
 const URGENCY_COLOR: Record<DriftUrgency, string> = {
   high:   'hsl(var(--danger))',
-  medium: 'hsl(var(--warning))',
+  moderate: 'hsl(var(--warning))',
   low:    'hsl(var(--muted-foreground))',
 };
 
 const DIRECTION_ICON: Record<DriftDirection, React.ReactNode> = {
-  deteriorating: <TrendingDown className="w-3.5 h-3.5" />,
-  improving:     <TrendingUp className="w-3.5 h-3.5" />,
+  'toward-overload': <TrendingDown className="w-3.5 h-3.5" />,
+  'toward-recovery':     <TrendingUp className="w-3.5 h-3.5" />,
+  recovering: <TrendingUp className="w-3.5 h-3.5" />,
   stable:        <Minus className="w-3.5 h-3.5" />,
-  volatile:      <AlertCircle className="w-3.5 h-3.5" />,
+  collapsing:      <AlertCircle className="w-3.5 h-3.5" />,
 };
 
 const DIRECTION_LABEL: Record<DriftDirection, string> = {
-  deteriorating: 'Ухудшение',
-  improving:     'Улучшение',
+  'toward-overload': 'Ухудшение',
+  'toward-recovery':     'Улучшение',
+  recovering: 'Восстановление',
   stable:        'Стабильно',
-  volatile:      'Нестабильно',
+  collapsing:      'Нестабильно',
 };
 
 export default function DriftSignalsCard() {
@@ -36,7 +38,7 @@ export default function DriftSignalsCard() {
 
   // Surface only actionable signals
   const signals = model.driftSignals
-    .filter(s => s.urgency === 'high' || s.urgency === 'medium')
+    .filter(s => s.urgency === 'high' || s.urgency === 'moderate')
     .slice(0, 3);
 
   if (!signals.length) return null;
@@ -81,10 +83,10 @@ export default function DriftSignalsCard() {
                     {DIRECTION_LABEL[sig.direction]}
                   </span>
                   <span className="text-[8px] text-muted-foreground/60 capitalize">
-                    {sig.domain}
+                    {sig.signals.join(' · ')}
                   </span>
                 </div>
-                <p className="text-[11px] font-semibold leading-tight mt-0.5">{sig.title}</p>
+                <p className="text-[11px] font-semibold leading-tight mt-0.5">{DIRECTION_LABEL[sig.direction]}</p>
                 <p className="text-[10px] text-muted-foreground leading-snug mt-0.5">{sig.description}</p>
               </div>
             </motion.div>

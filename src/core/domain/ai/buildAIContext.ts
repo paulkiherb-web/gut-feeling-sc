@@ -98,12 +98,12 @@ export const buildAIContext = (
       base.longitudinal = {
         recurringPatterns: longitudinalModel.recurringPatterns.slice(0, 5).map(p => ({
           id: p.id,
-          title: p.title,
+          title: p.description,
           strength: p.strength,
           confidence: p.confidence,
         })),
         dominantSensitivities: sig.dominantFactors.map(f => ({
-          factor: f.factor,
+          factor: f.domain,
           weight: f.weight,
         })),
         driftSignals: longitudinalModel.driftSignals
@@ -111,14 +111,14 @@ export const buildAIContext = (
           .slice(0, 4)
           .map(d => ({
             id: d.id,
-            domain: d.domain,
+            domain: d.type,
             direction: d.direction,
             urgency: d.urgency,
-            title: d.title,
+            title: d.description,
           })),
-        recoveryLagDays: sig.recoveryProfile.lagDays,
-        interventionResponsiveness: sig.recoveryProfile.effectivenessScore,
-        activeDays: sig.activeDays,
+        recoveryLagDays: sig.recoveryProfile.avgRecoveryLagDays,
+        interventionResponsiveness: sig.recoveryProfile.interventionEffectiveness,
+        activeDays: longitudinalModel.memory.activeDays,
       };
     } catch {
       // longitudinal injection is non-critical; silently skip

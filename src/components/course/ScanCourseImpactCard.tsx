@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { newEvent } from '@/core/store/types/events';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Compass, CheckCircle2, Info } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -91,7 +92,7 @@ export default function ScanCourseImpactCard({ result }: Props) {
       | 'scan.course.replaced'
       | 'scan.course.noted';
 
-    appendEvent({
+    appendEvent(newEvent({
       type:       eventType,
       source:     'scanner',
       confidence: 0.7,
@@ -103,7 +104,7 @@ export default function ScanCourseImpactCard({ result }: Props) {
         selectedAction:  action,
         timestamp:       new Date().toISOString(),
       },
-    });
+    }));
 
     // Rebuild course if action actively corrects drift
     if (action === 'smoothed' || action === 'replaced') {

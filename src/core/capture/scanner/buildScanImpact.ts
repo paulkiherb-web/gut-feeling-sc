@@ -92,7 +92,7 @@ export const buildScanImpact = (
   };
 };
 
-export const toImpactHints = (impact: ScanImpact): Partial<Scorecard> => ({
+export const toImpactHints = (impact: ScanImpact): Partial<Scorecard> & Pick<ScanImpact, 'hydration'> => ({
   energy: impact.energy,
   recovery: impact.recovery,
   nutrition: impact.nutrition,

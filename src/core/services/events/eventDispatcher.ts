@@ -16,7 +16,7 @@ const swallow = (label: string) => (error: unknown) => {
 export const eventDispatcher = {
   subscribe(l: Listener) {
     listeners.add(l);
-    return () => listeners.delete(l);
+    return () => { listeners.delete(l); };
   },
 
   async dispatchEvent(event: DomainEvent) {

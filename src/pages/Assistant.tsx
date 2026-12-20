@@ -136,19 +136,19 @@ export default function Assistant() {
       ...(longitudinal?.isDataSufficient ? {
         longitudinal: {
           recurringPatterns: longitudinal.recurringPatterns.slice(0, 4).map(p => ({
-            title: p.title,
+            title: p.description,
             strength: p.strength,
             confidence: p.confidence,
           })),
           dominantSensitivities: longitudinal.personalSignature.dominantFactors.map(f => ({
-            factor: f.factor,
+            factor: f.domain,
             weight: f.weight,
           })),
           driftSignals: longitudinal.driftSignals
             .filter(d => d.urgency !== 'low')
             .slice(0, 3)
-            .map(d => ({ domain: d.domain, direction: d.direction, title: d.title })),
-          recoveryLagDays: longitudinal.personalSignature.recoveryProfile.lagDays,
+            .map(d => ({ domain: d.type, direction: d.direction, title: d.description })),
+          recoveryLagDays: longitudinal.personalSignature.recoveryProfile.avgRecoveryLagDays,
         },
       } : {}),
     };

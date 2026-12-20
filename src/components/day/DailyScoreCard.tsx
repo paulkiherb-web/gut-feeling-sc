@@ -4,6 +4,7 @@
  * See src/core/legacy/LEGACY_CLEANUP_NOTES.md
  */
 import { motion } from 'framer-motion';
+import { Activity } from 'lucide-react';
 import { useScores } from '@/core/hooks/useScores';
 
 const Bar = ({ label, value }: { label: string; value: number }) => {

@@ -210,6 +210,13 @@ function routeEffectForStatus(status: ScanImpactStatus): ScanRouteEffect {
 // ─── String generation (bilingual) ───────────────────────────────────────────
 
 const COURSE_TITLE: Record<CourseKey, { ru: string; en: string }> = {
+  libido:      { ru: 'Либидо', en: 'Libido' },
+  flexibility: { ru: 'Гибкость', en: 'Flexibility' },
+  immunity:    { ru: 'Иммунитет', en: 'Immunity' },
+  longevity:   { ru: 'Долголетие', en: 'Longevity' },
+  recovery:    { ru: 'Восстановление', en: 'Recovery' },
+  strength:    { ru: 'Сила', en: 'Strength' },
+  weight:      { ru: 'Вес', en: 'Weight' },
   energy:      { ru: 'Энергия',         en: 'Energy' },
   sleep:       { ru: 'Сон',             en: 'Sleep' },
   weight_loss: { ru: 'Снижение веса',   en: 'Weight Loss' },
@@ -226,7 +233,7 @@ type EasiestReturnTemplate = {
   effort: 'low' | 'medium';
 };
 
-const EASIEST_RETURNS: Record<CourseKey, EasiestReturnTemplate[]> = {
+const BASE_EASIEST_RETURNS: Record<Exclude<CourseKey, 'longevity' | 'recovery' | 'strength' | 'weight' | 'libido' | 'flexibility' | 'immunity'>, EasiestReturnTemplate[]> = {
   energy: [
     {
       title:       { ru: 'Белок в следующий приём', en: 'Protein in your next meal' },
@@ -276,6 +283,17 @@ const EASIEST_RETURNS: Record<CourseKey, EasiestReturnTemplate[]> = {
       effort: 'low',
     },
   ],
+};
+
+const EASIEST_RETURNS: Record<CourseKey, EasiestReturnTemplate[]> = {
+  ...BASE_EASIEST_RETURNS,
+  libido: BASE_EASIEST_RETURNS.calm,
+  flexibility: BASE_EASIEST_RETURNS.calm,
+  immunity: BASE_EASIEST_RETURNS.energy,
+  longevity: BASE_EASIEST_RETURNS.energy,
+  recovery: BASE_EASIEST_RETURNS.calm,
+  strength: BASE_EASIEST_RETURNS.muscle_gain,
+  weight: BASE_EASIEST_RETURNS.weight_loss,
 };
 
 interface GeneratedStrings {

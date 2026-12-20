@@ -5,7 +5,8 @@ export type NotifyKind =
   | 'bond_change'
   | 'parole_slip'
   | 'team_milestone'
-  | 'evening_close';
+  | 'evening_close'
+  | 'plan_reminder';
 
 export interface NotifyPayload {
   kind: NotifyKind;

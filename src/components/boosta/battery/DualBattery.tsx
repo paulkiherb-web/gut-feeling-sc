@@ -3,10 +3,12 @@ import BiomassFill from './BiomassFill';
 import { boostaTokens } from '@/design/boosta/tokens';
 import { useScores } from '@/core/hooks/useScores';
 
-export default function DualBattery() {
+interface Props { real?: number; ghost?: number; }
+
+export default function DualBattery({ real: realOverride, ghost: ghostOverride }: Props) {
   const { readinessScore, ghostReadinessScore } = useScores();
-  const real = Math.round(readinessScore ?? 80);
-  const ghost = Math.round(ghostReadinessScore ?? 80);
+  const real = Math.round(realOverride ?? readinessScore ?? 80);
+  const ghost = Math.round(ghostOverride ?? ghostReadinessScore ?? 80);
   // delta > 0 means you're behind the ghost; < 0 means you're ahead of plan.
   const delta = real - ghost;
   const absDelta = Math.abs(delta);

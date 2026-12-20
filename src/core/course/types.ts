@@ -9,7 +9,10 @@ export type CourseKey =
   | 'weight'
   | 'weight_loss'
   | 'muscle_gain'
-  | 'digestion';
+  | 'digestion'
+  | 'libido'
+  | 'flexibility'
+  | 'immunity';
 
 export type CourseStrictness = 'soft' | 'balanced' | 'focused';
 

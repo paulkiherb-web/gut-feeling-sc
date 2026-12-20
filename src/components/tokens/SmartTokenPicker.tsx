@@ -78,7 +78,7 @@ export default function SmartTokenPicker({ onSelect, onClose }: Props) {
       .map(e => e.name)
   )].slice(0, 7).map(name =>
     Object.entries(boostaTokenMeta).find(([, m]) => m.labelRu === name)?.[0]
-  ).filter((type): type is BoostaTokenType => Boolean(type) && isSelectableBoostaToken(type));
+  ).filter((type): type is BoostaTokenType => type !== undefined && Object.prototype.hasOwnProperty.call(boostaTokenMeta, type) && isSelectableBoostaToken(type as BoostaTokenType));
 
   const freq = Object.entries(
     events.reduce((acc, e) => {
@@ -91,7 +91,7 @@ export default function SmartTokenPicker({ onSelect, onClose }: Props) {
     .map(([name]) =>
       Object.entries(boostaTokenMeta).find(([, m]) => m.labelRu === name)?.[0]
     )
-    .filter((type): type is BoostaTokenType => Boolean(type) && isSelectableBoostaToken(type));
+    .filter((type): type is BoostaTokenType => type !== undefined && Object.prototype.hasOwnProperty.call(boostaTokenMeta, type) && isSelectableBoostaToken(type as BoostaTokenType));
 
   const contextTokens = getContextTokens().filter(isSelectableBoostaToken);
   const activeCat = QUICK_CATEGORIES.find(c => c.id === activeCategory);

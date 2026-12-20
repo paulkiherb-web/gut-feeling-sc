@@ -45,7 +45,7 @@ export default function PersonalPatternsCard() {
           Личные паттерны
         </p>
         <span className="ml-auto text-[8px] text-muted-foreground/50">
-          {model.personalSignature.activeDays} дн.
+          {model.memory.activeDays} дн.
         </span>
       </div>
 
@@ -74,7 +74,7 @@ export default function PersonalPatternsCard() {
                 <span className="text-[8px] text-muted-foreground/60">{pct}%</span>
               </div>
 
-              <p className="text-[11px] font-semibold leading-tight">{p.title}</p>
+              <p className="text-[11px] font-semibold leading-tight">{p.triggerLabel} → {p.outcomeLabel}</p>
               <p className="text-[10px] text-muted-foreground leading-snug">{p.description}</p>
 
               {/* occurrence bar */}

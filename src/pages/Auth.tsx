@@ -25,10 +25,10 @@ export default function Auth() {
         // Check onboarded status in Supabase profiles
         const { data: profile } = await supabase
           .from('profiles')
-          .select('boosta_onboarded')
+          .select('*')
           .eq('user_id', data.user.id)
           .maybeSingle();
-        if (profile?.boosta_onboarded) {
+        if ((profile as { boosta_onboarded?: boolean } | null)?.boosta_onboarded) {
           navigate('/boosta');
         } else {
           navigate('/boosta/onboarding');

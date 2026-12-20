@@ -42,7 +42,7 @@ export function dispatchTokenLogged(
     eventDispatcher.dispatchEvent(
       newEvent({
         type: 'hydration.logged',
-        source: 'token-bridge',
+        source: 'home',
         payload: {
           ml: 350,
           beverage: 'water',

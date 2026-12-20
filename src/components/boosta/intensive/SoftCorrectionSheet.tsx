@@ -50,7 +50,7 @@ export default function SoftCorrectionSheet({ open, trigger, onClose }: Props) {
           : undefined,
       },
     })
-      .then((res) => { if (!cancelled) setCorrections(res?.corrections ?? []); })
+      .then((res) => { if (!cancelled) setCorrections(res.data?.corrections ?? []); })
       .catch(() => { if (!cancelled) setCorrections([]); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };

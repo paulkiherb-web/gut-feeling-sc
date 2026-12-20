@@ -4,6 +4,7 @@ import type { CourseKey } from './types';
 
 const ALL_COURSES: CourseKey[] = [
   'energy', 'sleep', 'weight_loss', 'muscle_gain', 'digestion', 'calm', 'focus',
+  'longevity', 'recovery', 'strength', 'weight', 'libido', 'flexibility', 'immunity',
 ];
 
 // ─── Empty input ──────────────────────────────────────────────────────────────

@@ -50,7 +50,7 @@ const CHANGE_COURSE_OPTIONS: { key: string; emoji: string; title: string; taglin
 
 export default function DualPathScreen() {
   const navigate = useNavigate();
-  const { activePlan, intensiveDayIndex, dualPath, readinessScore, ghostReadinessScore } = useScores();
+  const { activePlan, intensiveDayIndex, readinessScore, ghostReadinessScore } = useScores();
   const eventLog = useAppStore((s) => s.eventLog);
   const activeCourse = useAppStore((s) => s.course.activeCourse);
   const clearPlan = useAppStore((s) => s.clearIntensivePlan);
@@ -297,13 +297,13 @@ export default function DualPathScreen() {
         }}
       >
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-          <StatCard label="Ты" value={`${Math.round(dualPath?.realCharge ?? readinessScore ?? 0)}%`} tone={boostaTokens.color.real[700]} />
+          <StatCard label="Ты" value={`${Math.round(readinessScore ?? 0)}%`} tone={boostaTokens.color.real[700]} />
           <StatCard
             label="Разрыв"
             value={`${gap > 0 ? '−' : gap < 0 ? '+' : ''}${Math.abs(gap)}%`}
             tone={Math.abs(gap) < 8 ? boostaTokens.color.ghost[700] : '#E35D5D'}
           />
-          <StatCard label="Лучший Я" value={`${Math.round(dualPath?.ghostCharge ?? ghostReadinessScore ?? 0)}%`} tone={boostaTokens.color.ghost[700]} />
+          <StatCard label="Лучший Я" value={`${Math.round(ghostReadinessScore ?? 0)}%`} tone={boostaTokens.color.ghost[700]} />
         </div>
         {nextAction && (
           <div style={{ fontSize: 14, lineHeight: 1.45, color: boostaTokens.color.surface.inkSoft }}>

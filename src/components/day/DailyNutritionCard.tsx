@@ -4,6 +4,7 @@
  * See src/core/legacy/LEGACY_CLEANUP_NOTES.md
  */
 import { motion } from 'framer-motion';
+import { Check, X, AlertTriangle, Apple, Beef, Wheat, Droplets } from 'lucide-react';
 import { useUnifiedState } from '@/core/hooks/useUnifiedState';
 import { buildDailyTimeline } from '@/core/domain/state/buildDailyTimeline';
 import { useAppStore } from '@/core/store/appStore';

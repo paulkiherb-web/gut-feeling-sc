@@ -11,6 +11,21 @@ export interface CourseMeta {
 }
 
 export const COURSE_CATALOG: Record<CourseKey, CourseMeta> = {
+  libido: {
+    key: 'libido', title: 'Либидо и сексуальность', shortTitle: 'Либидо',
+    description: 'Гормональный баланс через сон, цинк и движение.',
+    bestDays: 21, currentDays: 35, improvedDays: 28,
+  },
+  flexibility: {
+    key: 'flexibility', title: 'Гибкость тела', shortTitle: 'Гибкость',
+    description: 'Ежедневная растяжка — меньше боли, лучше осанка.',
+    bestDays: 21, currentDays: 35, improvedDays: 28,
+  },
+  immunity: {
+    key: 'immunity', title: 'Иммунитет', shortTitle: 'Иммунитет',
+    description: 'Питание и сон как главная защита.',
+    bestDays: 21, currentDays: 35, improvedDays: 28,
+  },
   energy: {
     key: 'energy',
     title: 'Больше энергии',

@@ -27,14 +27,14 @@ function classify(ev: DomainEvent): CorrectionTrigger | null {
   if (ev.type === 'token.logged') {
     const s = (ev.payload as any).signals ?? {};
     const label = (ev.payload as any).labelRu ?? 'жетон';
-    if (s.hasAlcohol) return { type: ev.type, payload: ev.payload, summary: `алкоголь — ${label}` };
-    if (s.hasSugar) return { type: ev.type, payload: ev.payload, summary: `сахар — ${label}` };
+    if (s.hasAlcohol) return { type: ev.type, payload: { ...ev.payload }, summary: `алкоголь — ${label}` };
+    if (s.hasSugar) return { type: ev.type, payload: { ...ev.payload }, summary: `сахар — ${label}` };
   }
   if (ev.type === 'scan.completed' && (ev.payload as any).verdict === 'red') {
-    return { type: ev.type, payload: ev.payload, summary: 'красный скан' };
+    return { type: ev.type, payload: { ...ev.payload }, summary: 'красный скан' };
   }
   if (ev.type === 'sleep.recorded' && ((ev.payload as any).hours ?? 8) < 6) {
-    return { type: ev.type, payload: ev.payload, summary: 'короткий сон' };
+    return { type: ev.type, payload: { ...ev.payload }, summary: 'короткий сон' };
   }
   return null;
 }

@@ -5,27 +5,30 @@ import { selectLongitudinal } from '@/core/store/selectors';
 import { useAdaptiveExperience } from '@/design/adaptive';
 import type { LongitudinalInsight } from '@/core/longitudinal/insights/types';
 
-type InsightCategory = LongitudinalInsight['category'];
+type InsightCategory = LongitudinalInsight['kind'];
 
 const ICON: Record<InsightCategory, React.ReactNode> = {
   pattern:    <Layers className="w-3.5 h-3.5 text-primary/80" />,
   drift:      <TrendingUp className="w-3.5 h-3.5 text-warning" />,
+  trend: <TrendingUp className="w-3.5 h-3.5 text-primary" />,
   signature:  <Info className="w-3.5 h-3.5 text-primary" />,
-  risk:       <AlertCircle className="w-3.5 h-3.5 text-danger" />,
+  causal:     <AlertCircle className="w-3.5 h-3.5 text-danger" />,
 };
 
 const CAT_COLOR: Record<InsightCategory, string> = {
   pattern:   'hsl(var(--primary) / 0.8)',
   drift:     'hsl(var(--warning))',
   signature: 'hsl(var(--primary))',
-  risk:      'hsl(var(--danger))',
+  causal:    'hsl(var(--danger))',
+  trend:     'hsl(var(--primary))',
 };
 
 const CAT_LABEL: Record<InsightCategory, string> = {
   pattern:   'Паттерн',
   drift:     'Траектория',
   signature: 'Профиль',
-  risk:      'Сигнал',
+  causal:    'Связь',
+  trend:     'Тенденция',
 };
 
 export default function LongitudinalInsightsCard() {
@@ -58,7 +61,7 @@ export default function LongitudinalInsightsCard() {
 
       <div className="space-y-2">
         {insights.map((ins, i) => {
-          const cat = ins.category;
+          const cat = ins.kind;
           const color = CAT_COLOR[cat];
           return (
             <motion.div
@@ -83,7 +86,7 @@ export default function LongitudinalInsightsCard() {
                     {CAT_LABEL[cat]}
                   </span>
                   <span className="text-[8px] text-muted-foreground/60">
-                    {ins.confidenceLabel}
+                    {{ uncertain: 'Мало данных', emerging: 'Формируется', inferred: 'Предположение', probable: 'Вероятно', measured: 'Измерено', strong: 'Устойчивая связь' }[ins.confidenceLevel]}
                   </span>
                 </div>
                 <p className="text-[11px] font-semibold leading-tight mt-0.5">{ins.title}</p>

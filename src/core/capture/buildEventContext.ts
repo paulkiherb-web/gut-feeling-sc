@@ -53,13 +53,13 @@ export const buildEventContext = (
     recovery: scores?.recovery ?? 60,
     sleep: scores?.sleep ?? 60,
     nutrition: scores?.nutrition ?? 60,
-    hydration: scores?.hydration ?? 60,
+    hydration: snapshot ? Math.round(snapshot.hydration.progress * 100) : 60,
     readiness: scores?.readiness ?? 60,
   };
 
   const activePredictions = (snapshot?.predictions ?? [])
-    .filter(p => p.probability > 0.5)
-    .map(p => `${p.type} (${Math.round(p.probability * 100)}%)`);
+    .filter(p => p.score > 50)
+    .map(p => `${p.type} (${Math.round(p.score)}%)`);
 
   const goalContextMap: Record<string, string> = {
     energy: 'Максимизируй энергию и стабильность',

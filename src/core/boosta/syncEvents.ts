@@ -1,6 +1,21 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { BoostaEvent } from '@/core/store/slices/boostaSlice';
 import { dualInsert, dualUpsert } from './dualWrite';
+
+// Compatibility typing for optional legacy tables not in generated Cloud types.
+// This is the existing client, not a second connection; query errors still return [].
+type LegacyRow = { id: string; user_id: string; category: string; name: string; timestamp: string };
+type LegacyTable<Row> = { Row: Row; Insert: Partial<Row>; Update: Partial<Row>; Relationships: [] };
+type LegacyDatabase = { public: {
+  Tables: {
+    boosta_events: LegacyTable<LegacyRow>;
+    boosta_daily_summary: LegacyTable<DailySummary & { user_id: string }>;
+  };
+  Views: Record<never, never>;
+  Functions: Record<never, never>;
+} };
+export const legacyReadClient = supabase as unknown as SupabaseClient<LegacyDatabase>;
 
 export async function persistEvent(event: BoostaEvent): Promise<void> {
   try {
@@ -60,14 +75,15 @@ export async function fetchLast30Days(): Promise<DailySummary[]> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return [];
 
-    const { data } = await supabase
+    const { data, error } = await legacyReadClient
       .from('boosta_daily_summary')
       .select('date, course, end_real, end_ghost, events_count')
       .eq('user_id', user.id)
       .order('date', { ascending: false })
       .limit(30);
 
-    return (data ?? []) as DailySummary[];
+    if (error) return [];
+    return data ?? [];
   } catch {
     return [];
   }

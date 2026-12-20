@@ -173,6 +173,8 @@ describe('ScanCourseImpactCard — action: Просто учесть (noted)', (
     const call = mockAppendEvent.mock.calls[0][0];
     expect(call.type).toBe('scan.course.noted');
     expect(call.source).toBe('scanner');
+    expect(call.id).toEqual(expect.any(String));
+    expect(Number.isNaN(Date.parse(call.createdAt))).toBe(false);
     expect(call.payload.selectedAction).toBe('noted');
     expect(call.payload.activeCourse).toBe('energy');
   });

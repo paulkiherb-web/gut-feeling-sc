@@ -21,7 +21,8 @@
 export * from './tokens';
 
 // Typography
-export * from './typography';
+export { typographyClasses, textColorClasses, t } from './typography';
+export type { TypographyLevel, TextColor } from './typography';
 
 // Motion
 export * from './motion';
