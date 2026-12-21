@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useProfile } from '@/hooks/useProfile';
 import { supabase } from '@/integrations/supabase/client';
 import { aiInvoke } from '@/core/ai/aiGateway';
@@ -416,6 +416,7 @@ export default function Scanner({ boostaMode = false }: ScannerProps) {
   const inner = (
     <>
     <div className={`flex flex-col min-h-full px-4 ${boostaMode ? 'pt-10' : 'pt-3'}`}>
+        <Link to="/scanner-lab" className="mb-3 self-end text-xs text-primary underline underline-offset-4">Лаборатория промтов</Link>
         {/* Course context — human-facing scanner intro */}
         {!boostaMode && (
         <motion.div

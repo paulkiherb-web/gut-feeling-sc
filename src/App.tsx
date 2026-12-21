@@ -14,6 +14,7 @@ import { AdaptiveExperienceProvider } from "@/design/adaptive";
 import Auth from "./pages/Auth";
 import Paywall from "./pages/Paywall";
 import Scanner from "./pages/Scanner";
+import ScannerLab from "./pages/ScannerLab";
 import History from "./pages/History";
 import Assistant from "./pages/Assistant";
 import HealthProfile from "./pages/HealthProfile";
@@ -117,6 +118,7 @@ function AppRoutes() {
       <Route path="/home-v2" element={<HomeV2 />} />
       <Route path="/paywall" element={<Paywall />} />
       <Route path="/scanner" element={<Scanner />} />
+      <Route path="/scanner-lab" element={<ScannerLab />} />
       <Route path="/history" element={<History />} />
       {/* Legacy routes — soft redirect to course */}
       <Route path="/day" element={<LegacyRedirect />} />
