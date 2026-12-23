@@ -39,6 +39,7 @@ export function totalNutrients(items: FoodItem[]): Nutrients {
   }
   const mass = items.reduce((a, b) => a + b.grams, 0);
   if (mass < 1 || mass > 5000) throw new Error('Вес порции должен быть от 1 до 5000 г.');
+  if (nutrientKeys.some(key => !Number.isFinite(totals[key]))) throw new Error('Нутриенты выходят за допустимый диапазон чисел.');
   return totals;
 }
 export function scoreFood(features: FoodFeatures, profile: FoodProfile = {}) {
@@ -82,6 +83,7 @@ export function personalFit(score: FoodScore, profile: FoodProfile) {
   if (goal === 'muscle_gain') { status = ratio >= 1 ? 'supports' : 'neutral'; headline = ratio >= 1 ? 'Белок достигает ориентира на приём пищи' : 'Белок ниже ориентира для набора мышц'; }
   if (goal === 'gain_weight') { status = totals.free_sugar_g <= 10 && share >= 0.25 && score.minutes >= -9 ? 'supports' : 'neutral'; headline = status === 'supports' ? 'Порция даёт энергию без большого количества свободного сахара' : 'Для набора веса важен итог дня, а не только эта порция'; }
   if (goal === 'energy') { status = totals.free_sugar_g > 10 ? 'works_against' : 'neutral'; headline = totals.free_sugar_g > 10 ? 'В порции больше 10 г свободного сахара' : 'Нет большого количества свободного сахара'; }
+  if (goal === 'maintain') { status = ratio >= 0.8 && totals.produce_g >= 100 ? 'supports' : 'neutral'; headline = status === 'supports' ? 'В порции есть белок и овощи / цельные фрукты' : totals.produce_g < 100 ? 'Можно дополнить порцию овощами или цельными фруктами' : 'Смотрите на баланс белка и клетчатки в течение дня'; }
   if (goal === 'diary') headline = 'Факты о порции — без оценки под цель';
   const day = profile.day_totals;
   if (day && day.kcal !== undefined) points.push(`С учётом введённого съеденного за день: ≈${Math.round(day.kcal + totals.kcal)} ккал из ориентира ${Math.round(targets.R)} ккал.`);
@@ -92,5 +94,5 @@ export function personalFit(score: FoodScore, profile: FoodProfile) {
   if (!profile.user_goal) assumptions.push('Цель не указана: используется «Поддерживать форму».');
   if (!day || day.kcal === undefined) assumptions.push('Что съедено сегодня, неизвестно. Остаток дневного бюджета не оценивается.');
   assumptions.push('Сон, самочувствие и время тренировки здесь не измеряются. По одному составу нельзя обещать эффект «сейчас».');
-  return { status, headline, points, facts: { kcal_share_of_day: share, protein_vs_meal_target: ratio, fiber_g: totals.fiber_g }, assumptions };
+  return { status, headline, points, facts: { kcal_share_of_day: share, protein_vs_meal_target: ratio, fiber_g: totals.fiber_g, ...(day?.kcal !== undefined ? { day_kcal_after: day.kcal + totals.kcal } : {}) }, assumptions };
 }

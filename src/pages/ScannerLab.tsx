@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { normalizePrompt, parseMetadata, promptPresets, readPromptStream } from '@/lib/prompt-lab';
+import ScannerLabReview from '@/components/ScannerLabReview';
+import { extractFeatures } from '@/lib/prompt-lab/scoring';
 
 export default function ScannerLab() {
   const [preset, setPreset] = useState<'primary' | 'barcode'>('primary');
@@ -18,6 +20,8 @@ export default function ScannerLab() {
   const [output, setOutput] = useState('');
   const [elapsed, setElapsed] = useState<number>();
   const [testedPrompt, setTestedPrompt] = useState('');
+  const [testedContext, setTestedContext] = useState<Record<string, unknown>>({});
+  const [runId, setRunId] = useState(0);
   const mutation = useMutation({
     mutationFn: async () => {
       const normalized = normalizePrompt(prompt);
@@ -25,7 +29,7 @@ export default function ScannerLab() {
       if (!description.trim() && !image) throw new Error('Добавьте фото или описание продукта.');
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) throw new Error('Войдите в аккаунт для тестирования ИИ. Редактор доступен без входа.');
-      setOutput(''); setElapsed(undefined); setTestedPrompt(prompt);
+      setOutput(''); setElapsed(undefined); setTestedPrompt(prompt); setTestedContext(context); setRunId(id => id + 1);
       const started = performance.now();
       const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/test-scanner-prompt`, {
         method: 'POST',
@@ -46,6 +50,7 @@ export default function ScannerLab() {
   if (mutation.isSuccess) {
     try { result = JSON.parse(output); } catch { /* Raw response remains available. */ }
   }
+  const features = result && !result.error ? extractFeatures(result) : undefined;
   const selectPreset = (value: 'primary' | 'barcode') => { setPreset(value); setPrompt(promptPresets[value]); };
   const upload = async (file?: File) => {
     setImageError('');
@@ -63,7 +68,7 @@ export default function ScannerLab() {
       <div className="min-w-0 space-y-4 py-4">
         <Link to="/scanner" className="inline-flex items-center gap-2 text-sm text-primary"><ArrowLeft className="h-4 w-4" /> Основной сканер</Link>
         <div className="rounded-2xl border border-primary/20 bg-primary/5 p-4 text-sm leading-relaxed">
-          Промты и результаты здесь не меняют основной сканер и не сохраняются в историю или план дня. Редактор и ответ доступны до перезагрузки страницы. Каждый запуск использует ИИ и оплачивается из баланса проекта.
+          Промты и результаты здесь не меняют основной сканер и не сохраняются в историю или план дня. Редактор и ответ доступны до перезагрузки страницы. Запуск промта использует ИИ и оплачивается из баланса проекта; подтверждение состава выполняет только расчёт v3.
         </div>
         <section className="glass-premium min-w-0 rounded-2xl border border-border p-4 space-y-3">
           <h2 className="font-display text-lg font-bold">1. Промт для проверки</h2>
@@ -102,21 +107,23 @@ export default function ScannerLab() {
           {mutation.isError && <div role="alert" className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{mutation.error.message}<Link to="/auth" className="mt-2 block underline">Открыть вход</Link></div>}
         </section>
         <section className="glass-premium min-w-0 rounded-2xl border border-border p-4 space-y-3" aria-live="polite">
-          <h2 className="font-display text-lg font-bold">3. Ответ ИИ</h2>
-          <p className="text-xs leading-relaxed text-muted-foreground">Минуты — экспериментальный индекс из ответа модели, не прибавка к жизни. Независимый расчёт по формуле v3 и слои персонализации из ТЗ сюда пока не подключены.</p>
+          <h2 className="font-display text-lg font-bold">3. Распознавание ИИ — черновик</h2>
+          <p className="text-xs leading-relaxed text-muted-foreground">ИИ определяет состав. Его минуты не являются итоговой оценкой: ниже проверьте ингредиенты и порцию, затем подтвердите независимый расчёт v3 в Lovable Cloud.</p>
           {!output && <p className="text-sm text-muted-foreground">Запустите тест — здесь появится ответ именно на ваш промт.</p>}
           {elapsed !== undefined && <p className="text-xs text-primary">Анализ завершён за {elapsed} с</p>}
           {testedPrompt && prompt !== testedPrompt && <p className="text-xs text-muted-foreground">Промт изменён после запуска. Ответ относится к предыдущей версии.</p>}
           {result && <div className="space-y-2">
             {typeof result.food_name === 'string' && <h3 className="font-semibold break-words">{result.food_name}</h3>}
             <div className="grid grid-cols-2 gap-2 text-sm">
-              {typeof result.minutes_delta === 'number' && <div className="rounded-xl bg-primary/10 p-3">Индекс: {result.minutes_delta > 0 ? '+' : ''}{result.minutes_delta} мин</div>}
               {typeof result.kcal_est === 'number' && <div className="rounded-xl bg-muted p-3">≈ {result.kcal_est} ккал</div>}
             </div>
           </div>}
-          {output && <pre data-testid="lab-output" className="max-h-[600px] overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-muted/50 p-3 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">{result ? JSON.stringify(result, null, 2) : output}</pre>}
+          {output && <details open={!mutation.isSuccess}><summary className="text-sm cursor-pointer">Исходный ответ ИИ (не итоговая оценка)</summary><pre data-testid="lab-output" className="mt-2 max-h-[600px] overflow-y-auto whitespace-pre-wrap break-words rounded-xl bg-muted/50 p-3 font-mono text-xs leading-relaxed [overflow-wrap:anywhere]">{result ? JSON.stringify(result, null, 2) : output}</pre></details>}
           {mutation.isSuccess && !result && <p role="alert" className="text-sm text-destructive">Ответ не является корректным JSON. Исходный текст показан выше.</p>}
+          {result?.error && <p role="alert" className="text-sm text-destructive">ИИ не смог безопасно распознать продукт. Измените данные или фото; расчёт для этого ответа недоступен.</p>}
+          {result && !result.error && !features && <p role="alert" className="text-sm text-destructive">В ответе нет подходящего списка analysis_features.items. Уточните промт и запустите его снова — состав не будет придуман для расчёта.</p>}
         </section>
+        {features && <ScannerLabReview key={runId} initial={features} metadata={testedContext} foodName={typeof result.food_name === 'string' ? result.food_name : undefined} />}
       </div>
     </MobileLayout>
   );

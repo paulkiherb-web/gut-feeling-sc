@@ -5,16 +5,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { supabase } from '@/integrations/supabase/client';
-import { foodNames, nutrientNames, nutrientKeys, referenceFor, type FoodFeatures, type FoodItem, type FoodScore, type FoodProfile } from '@/lib/prompt-lab/scoring';
+import { foodNames, nutrientNames, nutrientKeys, referenceFor, type FoodFeatures, type FoodItem, type FoodScore, type FoodProfile, resizeItem, resizePortion, normalizeGoal } from '@/lib/prompt-lab/scoring';
 
 type Fit = { headline: string; status: string; points: string[]; assumptions: string[] };
 const goals: Record<string, string> = { weight_loss: 'Похудеть', muscle_gain: 'Нарастить мышцы', gain_weight: 'Набрать вес', maintain: 'Поддерживать форму', energy: 'Больше энергии', diary: 'Просто дневник' };
 export default function ScannerLabReview({ initial, metadata, foodName }: { initial: FoodFeatures; metadata: Record<string, unknown>; foodName?: string }) {
   const [features, setFeatures] = useState(initial);
-  const [profile, setProfile] = useState<FoodProfile>(metadata as FoodProfile);
+  const [profile, setProfile] = useState<FoodProfile>(() => ({ ...metadata, user_goal: metadata.user_goal ? normalizeGoal(String(metadata.user_goal)) : undefined } as FoodProfile));
   const [revision, setRevision] = useState(0);
   const [scoredRevision, setScoredRevision] = useState(-1);
   const [portionError, setPortionError] = useState('');
+  const [portionDraft, setPortionDraft] = useState<string>();
   const scoreMutation = useMutation({
     mutationFn: async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -29,7 +30,7 @@ export default function ScannerLabReview({ initial, metadata, foodName }: { init
     },
     onSuccess: () => setScoredRevision(revision), retry: false,
   });
-  const change = (next: FoodFeatures) => { setFeatures(next); setRevision(r => r + 1); setPortionError(''); };
+  const change = (next: FoodFeatures) => { setFeatures(next); setRevision(r => r + 1); setPortionError(''); setPortionDraft(undefined); };
   const update = (index: number, patch: Partial<FoodItem>) => change({ ...features, items: features.items.map((item, i) => i === index ? { ...item, ...patch } : item) });
   const updateProfile = (patch: Partial<FoodProfile>) => { setProfile(p => ({ ...p, ...patch })); setRevision(r => r + 1); };
   const totalMass = features.items.reduce((sum, i) => sum + i.grams, 0);
@@ -43,10 +44,14 @@ export default function ScannerLabReview({ initial, metadata, foodName }: { init
     <fieldset disabled={scoreMutation.isPending} className="space-y-3 min-w-0">
       {features.items.map((item, index) => <div key={index} className="rounded-xl border border-border bg-background/50 p-3 space-y-2">
         <div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">Ингредиент {index + 1}</span><Button className="ml-auto" variant="ghost" size="icon" aria-label={`Удалить ингредиент ${index + 1}`} onClick={() => change({ ...features, drink: 'none', items: features.items.filter((_, i) => i !== index) })}><Trash2 className="h-4 w-4" /></Button></div>
-        <Select value={item.key} onValueChange={key => { const special = ['custom', 'zero_beer', 'sugar_water'].includes(key); update(index, { key, name: foodNames[key], ml: undefined, per100: special ? item.per100 ?? { ...referenceFor(item.key) } as FoodItem['per100'] : undefined }); change({ ...features, drink: 'none', items: features.items.map((old, i) => i === index ? { ...old, key, name: foodNames[key], ml: undefined, per100: special ? old.per100 ?? { ...referenceFor(old.key) } as FoodItem['per100'] : undefined } : old) }); }}>
+        <Select value={item.key} disabled={scoreMutation.isPending} onValueChange={key => {
+          const special = ['custom', 'zero_beer', 'sugar_water'].includes(key);
+          const reference = referenceFor(item.key);
+          change({ ...features, drink: 'none', items: features.items.map((old, i) => i === index ? { ...old, key, name: foodNames[key], ml: undefined, per100: special ? old.per100 ?? (reference ? { ...reference } : undefined) : undefined } : old) });
+        }}>
           <SelectTrigger aria-label={`Продукт ${index + 1}`}><SelectValue placeholder="Выберите продукт" /></SelectTrigger><SelectContent>{Object.entries(foodNames).map(([key, name]) => <SelectItem key={key} value={key}>{name}</SelectItem>)}</SelectContent>
         </Select>
-        <label className="block text-xs">Вес ингредиента {index + 1}, г<Input aria-label={`Вес ингредиента ${index + 1}, г`} type="number" min="0.1" max="5000" step="any" value={Number.isFinite(item.grams) ? item.grams : ''} onChange={e => update(index, { grams: e.target.value === '' ? NaN : Number(e.target.value), estimated: false })} /></label>
+        <label className="block text-xs">Вес ингредиента {index + 1}, г<Input aria-label={`Вес ингредиента ${index + 1}, г`} type="number" min="0.1" max="5000" step="any" value={Number.isFinite(item.grams) ? item.grams : ''} onChange={e => update(index, { ...resizeItem(item, e.target.value === '' ? NaN : Number(e.target.value)), estimated: false })} /></label>
         <p className="text-xs text-muted-foreground">{item.estimated ? 'Масса оценена ИИ — уточните при возможности.' : 'Масса указана в данных или исправлена вами.'}</p>
         {['custom', 'zero_beer', 'sugar_water'].includes(item.key) && <details><summary className="text-xs cursor-pointer">Название и нутриенты рецепта / этикетки</summary><div className="mt-2 grid grid-cols-2 gap-2">
           <label className="col-span-2 text-xs">Название<Input aria-label={`Название ингредиента ${index + 1}`} value={item.name ?? ''} onChange={e => update(index, { name: e.target.value })} /></label>
@@ -56,25 +61,25 @@ export default function ScannerLabReview({ initial, metadata, foodName }: { init
         </div></details>}
       </div>)}
       <Button variant="outline" disabled={features.items.length >= 32} onClick={() => change({ ...features, drink: 'none', items: [...features.items, { key: 'broccoli', grams: 100, estimated: false }] })}><Plus className="mr-2 h-4 w-4" />Добавить ингредиент</Button>
-      <label className="block text-sm">Общий вес порции, г<Input aria-label="Общий вес порции, г" type="number" min="1" max="5000" step="any" value={Number.isFinite(totalMass) ? Number(totalMass.toFixed(2)) : ''} onChange={e => {
-        const mass = Number(e.target.value);
-        if (!(mass >= 1 && mass <= 5000) || !(totalMass > 0)) { setPortionError('Укажите вес от 1 до 5000 г и положительные граммы ингредиентов.'); return; }
-        change({ ...features, items: features.items.map(i => ({ ...i, grams: i.grams * mass / totalMass, ...(i.ml !== undefined ? { ml: i.ml * mass / totalMass } : {}) })) });
-      }} /></label>
+      <label className="block text-sm">Общий вес порции, г<Input aria-label="Общий вес порции, г" type="number" min="1" max="5000" step="any" value={portionDraft ?? (Number.isFinite(totalMass) ? Number(totalMass.toFixed(2)) : '')} onChange={e => { setPortionDraft(e.target.value); setPortionError(''); setRevision(r => r + 1); }} /></label>
+      <Button variant="outline" disabled={portionDraft === undefined} onClick={() => {
+        try { change(resizePortion(features, Number(portionDraft))); } catch (error) { setPortionError((error as Error).message); }
+      }}>Применить вес порции</Button>
       <p className="text-xs text-muted-foreground">Общий вес меняет все ингредиенты пропорционально. Минуты пересчитываются из состава, а не умножаются на вес.</p>
       {portionError && <p role="alert" className="text-sm text-destructive">{portionError}</p>}
+      <div><p className="mb-1 text-xs">Тип порции (специальные правила только для отдельных напитков)</p><Select disabled={scoreMutation.isPending} value={features.drink || 'none'} onValueChange={drink => change({ ...features, drink })}><SelectTrigger aria-label="Тип порции"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Блюдо / смешанная порция</SelectItem><SelectItem value="water">Только вода</SelectItem><SelectItem value="plain_coffee_tea">Несладкий кофе / чай</SelectItem><SelectItem value="zero_beer">Только пиво 0,0%</SelectItem></SelectContent></Select></div>
       <details><summary className="cursor-pointer text-sm font-medium">Моя цель и данные для расчёта</summary><div className="mt-3 grid grid-cols-2 gap-3">
-        <div className="col-span-2"><p className="mb-1 text-xs">Основная цель</p><Select value={profile.user_goal ?? 'maintain'} onValueChange={user_goal => updateProfile({ user_goal })}><SelectTrigger aria-label="Основная цель"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(goals).map(([k,v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent></Select></div>
-        <div><p className="mb-1 text-xs">Пол</p><Select value={profile.user_sex ?? 'unknown'} onValueChange={v => updateProfile({ user_sex: v === 'unknown' ? undefined : v })}><SelectTrigger aria-label="Пол для расчёта"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="unknown">Не указан</SelectItem><SelectItem value="male">Мужской</SelectItem><SelectItem value="female">Женский</SelectItem></SelectContent></Select></div>
+        <div className="col-span-2"><p className="mb-1 text-xs">Основная цель</p><Select disabled={scoreMutation.isPending} value={profile.user_goal ?? 'maintain'} onValueChange={user_goal => updateProfile({ user_goal })}><SelectTrigger aria-label="Основная цель"><SelectValue /></SelectTrigger><SelectContent>{Object.entries(goals).map(([k,v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent></Select></div>
+        <div><p className="mb-1 text-xs">Пол</p><Select disabled={scoreMutation.isPending} value={profile.user_sex ?? 'unknown'} onValueChange={v => updateProfile({ user_sex: v === 'unknown' ? undefined : v })}><SelectTrigger aria-label="Пол для расчёта"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="unknown">Не указан</SelectItem><SelectItem value="male">Мужской</SelectItem><SelectItem value="female">Женский</SelectItem></SelectContent></Select></div>
         <label className="text-xs">Возраст<Input aria-label="Возраст для расчёта" type="number" min="18" max="120" value={profile.user_age ?? ''} onChange={e => updateProfile({ user_age: inputNumber(e.target.value) })} /></label>
         <label className="text-xs">Вес, {profile.user_weight_unit === 'lb' ? 'фунты' : 'кг'}<Input aria-label="Вес для расчёта" type="number" min="1" step="any" value={profile.user_weight ?? ''} onChange={e => updateProfile({ user_weight: inputNumber(e.target.value) })} /></label>
         <label className="text-xs">Рост, см<Input aria-label="Рост для расчёта" type="number" min="80" max="250" value={profile.user_height ?? ''} onChange={e => updateProfile({ user_height: inputNumber(e.target.value) })} /></label>
-        <div className="col-span-2"><p className="mb-1 text-xs">Активность</p><Select value={profile.user_activity_level ?? 'medium'} onValueChange={user_activity_level => updateProfile({ user_activity_level })}><SelectTrigger aria-label="Активность для расчёта"><SelectValue /></SelectTrigger><SelectContent>{Object.entries({ low: 'Низкая', medium: 'Средняя', high: 'Высокая', very_high: 'Очень высокая' }).map(([k,v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent></Select></div>
+        <div className="col-span-2"><p className="mb-1 text-xs">Активность</p><Select disabled={scoreMutation.isPending} value={profile.user_activity_level ?? 'medium'} onValueChange={user_activity_level => updateProfile({ user_activity_level })}><SelectTrigger aria-label="Активность для расчёта"><SelectValue /></SelectTrigger><SelectContent>{Object.entries({ low: 'Низкая', medium: 'Средняя', high: 'Высокая', very_high: 'Очень высокая' }).map(([k,v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}</SelectContent></Select></div>
         <label className="col-span-2 text-xs">Съедено сегодня до этой порции, ккал (если известно)<Input aria-label="Съедено сегодня, ккал" type="number" min="0" value={profile.day_totals?.kcal ?? ''} onChange={e => updateProfile({ day_totals: { ...profile.day_totals, kcal: inputNumber(e.target.value) } })} /></label>
         <p className="col-span-2 text-xs text-muted-foreground">Эти данные используются только в текущем тесте. Профиль и история приложения не изменяются. Пустые поля остаются неизвестными.</p>
       </div></details>
     </fieldset>
-    <Button className="w-full min-h-12 whitespace-normal" disabled={scoreMutation.isPending || !features.items.length || !!portionError} onClick={() => scoreMutation.mutate()}>{scoreMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Подтвердить состав и рассчитать v3</Button>
+    <Button className="w-full min-h-12 whitespace-normal" disabled={scoreMutation.isPending || !features.items.length || !!portionError || portionDraft !== undefined} onClick={() => scoreMutation.mutate()}>{scoreMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Подтвердить состав и рассчитать v3</Button>
     <p className="text-xs text-muted-foreground">Подтверждение не вызывает ИИ: расчёт выполняется в Lovable Cloud без нового запроса к модели.</p>
     {scoreMutation.isError && <p role="alert" className="text-sm text-destructive">{scoreMutation.error.message}</p>}
     {scoreMutation.data && !applied && <p className="text-sm text-muted-foreground">Данные изменились. Подтвердите состав, чтобы получить новую оценку.</p>}

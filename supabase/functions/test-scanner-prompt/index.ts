@@ -42,8 +42,12 @@ Deno.serve(async req => {
     if (body?.action === 'score') {
       const parsedScore = ScoreBody.safeParse(body);
       if (!parsedScore.success) return json({ error: 'Проверьте ингредиенты, граммы, нутриенты и профиль.', fields: parsedScore.error.flatten() }, 400);
-      const score = scoreFood(parsedScore.data.features, parsedScore.data.metadata);
-      return json({ score, personal_fit: personalFit(score, parsedScore.data.metadata) });
+      try {
+        const score = scoreFood(parsedScore.data.features, parsedScore.data.metadata);
+        return json({ score, personal_fit: personalFit(score, parsedScore.data.metadata) });
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : 'Проверьте данные для расчёта.' }, 400);
+      }
     }
     const parsed = Body.safeParse(body);
     if (!parsed.success) return json({ error: 'Проверьте промт, фото и описание.', fields: parsed.error.flatten() }, 400);
