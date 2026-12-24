@@ -16,6 +16,7 @@ export default function ScannerLabReview({ initial, metadata, foodName }: { init
   const [scoredRevision, setScoredRevision] = useState(-1);
   const [portionError, setPortionError] = useState('');
   const [portionDraft, setPortionDraft] = useState<string>();
+  const [weightDrafts, setWeightDrafts] = useState<Record<number, string>>({});
   const scoreMutation = useMutation({
     mutationFn: async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -36,6 +37,16 @@ export default function ScannerLabReview({ initial, metadata, foodName }: { init
   const totalMass = features.items.reduce((sum, i) => sum + i.grams, 0);
   const applied = scoredRevision === revision ? scoreMutation.data : undefined;
   const inputNumber = (value: string) => value === '' ? undefined : Number(value);
+  const updateWeight = (index: number, item: FoodItem, value: string) => {
+    const grams = Number(value);
+    if (!value || !Number.isFinite(grams) || grams <= 0 || grams > 5000) {
+      setWeightDrafts(drafts => ({ ...drafts, [index]: value }));
+      setRevision(r => r + 1);
+      return;
+    }
+    setWeightDrafts(drafts => { const next = { ...drafts }; delete next[index]; return next; });
+    update(index, { ...resizeItem(item, grams), estimated: false });
+  };
   return <section className="glass-premium min-w-0 rounded-2xl border border-primary/30 p-4 space-y-4">
     <h2 className="font-display text-lg font-bold">4. Проверьте состав и порцию</h2>
     {foodName && <p className="font-medium break-words">{foodName}</p>}
@@ -43,7 +54,7 @@ export default function ScannerLabReview({ initial, metadata, foodName }: { init
     <p className="text-xs text-muted-foreground">Другой рецепт: исправьте описание выше и запустите ИИ заново. Для продукта по этикетке можно уточнить все нутриенты ниже; неизвестные значения не считайте измеренными нулями.</p>
     <fieldset disabled={scoreMutation.isPending} className="space-y-3 min-w-0">
       {features.items.map((item, index) => <div key={index} className="rounded-xl border border-border bg-background/50 p-3 space-y-2">
-        <div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">Ингредиент {index + 1}</span><Button className="ml-auto" variant="ghost" size="icon" aria-label={`Удалить ингредиент ${index + 1}`} onClick={() => change({ ...features, drink: 'none', items: features.items.filter((_, i) => i !== index) })}><Trash2 className="h-4 w-4" /></Button></div>
+        <div className="flex items-center gap-2"><span className="text-xs text-muted-foreground">Ингредиент {index + 1}</span><Button className="ml-auto" variant="ghost" size="icon" aria-label={`Удалить ингредиент ${index + 1}`} onClick={() => { setWeightDrafts({}); change({ ...features, drink: 'none', items: features.items.filter((_, i) => i !== index) }); }}><Trash2 className="h-4 w-4" /></Button></div>
         <Select value={item.key} disabled={scoreMutation.isPending} onValueChange={key => {
           const special = ['custom', 'zero_beer', 'sugar_water'].includes(key);
           const reference = referenceFor(item.key);
@@ -51,7 +62,8 @@ export default function ScannerLabReview({ initial, metadata, foodName }: { init
         }}>
           <SelectTrigger aria-label={`Продукт ${index + 1}`}><SelectValue placeholder="Выберите продукт" /></SelectTrigger><SelectContent>{Object.entries(foodNames).map(([key, name]) => <SelectItem key={key} value={key}>{name}</SelectItem>)}</SelectContent>
         </Select>
-        <label className="block text-xs">Вес ингредиента {index + 1}, г<Input aria-label={`Вес ингредиента ${index + 1}, г`} type="number" min="0.1" max="5000" step="any" value={Number.isFinite(item.grams) ? item.grams : ''} onChange={e => update(index, { ...resizeItem(item, e.target.value === '' ? NaN : Number(e.target.value)), estimated: false })} /></label>
+        <label className="block text-xs">Вес ингредиента {index + 1}, г<Input aria-label={`Вес ингредиента ${index + 1}, г`} type="number" min="0.1" max="5000" step="any" value={weightDrafts[index] ?? (Number.isFinite(item.grams) ? item.grams : '')} onChange={e => updateWeight(index, item, e.target.value)} /></label>
+        {weightDrafts[index] !== undefined && <p role="alert" className="text-xs text-destructive">Укажите положительный вес ингредиента до 5000 г.</p>}
         <p className="text-xs text-muted-foreground">{item.estimated ? 'Масса оценена ИИ — уточните при возможности.' : 'Масса указана в данных или исправлена вами.'}</p>
         {['custom', 'zero_beer', 'sugar_water'].includes(item.key) && <details><summary className="text-xs cursor-pointer">Название и нутриенты рецепта / этикетки</summary><div className="mt-2 grid grid-cols-2 gap-2">
           <label className="col-span-2 text-xs">Название<Input aria-label={`Название ингредиента ${index + 1}`} value={item.name ?? ''} onChange={e => update(index, { name: e.target.value })} /></label>
@@ -63,7 +75,7 @@ export default function ScannerLabReview({ initial, metadata, foodName }: { init
       <Button variant="outline" disabled={features.items.length >= 32} onClick={() => change({ ...features, drink: 'none', items: [...features.items, { key: 'broccoli', grams: 100, estimated: false }] })}><Plus className="mr-2 h-4 w-4" />Добавить ингредиент</Button>
       <label className="block text-sm">Общий вес порции, г<Input aria-label="Общий вес порции, г" type="number" min="1" max="5000" step="any" value={portionDraft ?? (Number.isFinite(totalMass) ? Number(totalMass.toFixed(2)) : '')} onChange={e => { setPortionDraft(e.target.value); setPortionError(''); setRevision(r => r + 1); }} /></label>
       <Button variant="outline" disabled={portionDraft === undefined} onClick={() => {
-        try { change(resizePortion(features, Number(portionDraft))); } catch (error) { setPortionError((error as Error).message); }
+        try { const next = resizePortion(features, Number(portionDraft)); setWeightDrafts({}); change(next); } catch (error) { setPortionError((error as Error).message); }
       }}>Применить вес порции</Button>
       <p className="text-xs text-muted-foreground">Общий вес меняет все ингредиенты пропорционально. Минуты пересчитываются из состава, а не умножаются на вес.</p>
       {portionError && <p role="alert" className="text-sm text-destructive">{portionError}</p>}
@@ -79,7 +91,7 @@ export default function ScannerLabReview({ initial, metadata, foodName }: { init
         <p className="col-span-2 text-xs text-muted-foreground">Эти данные используются только в текущем тесте. Профиль и история приложения не изменяются. Пустые поля остаются неизвестными.</p>
       </div></details>
     </fieldset>
-    <Button className="w-full min-h-12 whitespace-normal" disabled={scoreMutation.isPending || !features.items.length || !!portionError || portionDraft !== undefined} onClick={() => scoreMutation.mutate()}>{scoreMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Подтвердить состав и рассчитать v3</Button>
+    <Button className="w-full min-h-12 whitespace-normal" disabled={scoreMutation.isPending || !features.items.length || !!portionError || portionDraft !== undefined || Object.keys(weightDrafts).length > 0} onClick={() => scoreMutation.mutate()}>{scoreMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Check className="mr-2 h-4 w-4" />}Подтвердить состав и рассчитать v3</Button>
     <p className="text-xs text-muted-foreground">Подтверждение не вызывает ИИ: расчёт выполняется в Lovable Cloud без нового запроса к модели.</p>
     {scoreMutation.isError && <p role="alert" className="text-sm text-destructive">{scoreMutation.error.message}</p>}
     {scoreMutation.data && !applied && <p className="text-sm text-muted-foreground">Данные изменились. Подтвердите состав, чтобы получить новую оценку.</p>}
